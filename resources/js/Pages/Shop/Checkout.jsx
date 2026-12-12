@@ -1,10 +1,10 @@
-import { Link, useForm, usePage } from '@inertiajs/react'
-import { useEffect, useMemo, useState } from 'react'
+import { Link, router, useForm, usePage } from '@inertiajs/react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import ShopLayout from '../../Layouts/ShopLayout.jsx'
 import SectionTitle from '../../Components/SectionTitle.jsx'
 import CheckoutSteps from '../../Components/CheckoutSteps.jsx'
 import PaymentInstructions from '../../Components/PaymentInstructions.jsx'
-import { clearCart, readCart, resolveLinePrice } from '../../Lib/cart.js'
+import { clearCart, readCart, removeItem, resolveLinePrice, resolveVariantForProduct } from '../../Lib/cart.js'
 import { formatRupiah } from '../../Lib/format.js'
 import { makeT, readLang } from '../../Lib/i18n.js'
 
@@ -44,29 +44,67 @@ export default function Checkout({ products = [], paymentInfo = null }) {
     return filtered.length ? filtered : [ALL_PAYMENTS[0]]
   }, [paymentInfo])
 
+  const errorRef = useRef(null)
+  const reloadedSigRef = useRef('')
+
   useEffect(() => {
+    const syncCart = () => setCart(readCart())
+    const onStorage = (e) => {
+      if (!e.key || e.key === 'batik_cart') syncCart()
+    }
     const onLang = () => setLang(readLang())
+    window.addEventListener('cart:change', syncCart)
+    window.addEventListener('storage', onStorage)
     window.addEventListener('lang:change', onLang)
-    return () => window.removeEventListener('lang:change', onLang)
+    return () => {
+      window.removeEventListener('cart:change', syncCart)
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('lang:change', onLang)
+    }
   }, [])
 
-  const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products])
+  const byId = useMemo(
+    () => Object.fromEntries(products.map((p) => [String(p.id), p])),
+    [products]
+  )
+
   const items = cart
     .map((i) => {
-      const p = byId[i.id]
+      const p = byId[String(i.id)]
       if (!p) return null
-      const unitPrice = resolveLinePrice(p, i.variant)
+      const matched = i.variant ? resolveVariantForProduct(p, i.variant) : null
+      const hasVariants = Array.isArray(p.variants) && p.variants.length > 0
+      const variantInvalid = hasVariants && Boolean(i.variant) && !matched
+      const resolvedVariant = matched ? (matched.full_name || matched.name || i.variant) : (i.variant || '')
+      const unitPrice = resolveLinePrice(p, resolvedVariant)
       return {
         ...p,
         key: i.k,
         size: i.size,
-        variant: i.variant || '',
+        variant: resolvedVariant,
+        variantInvalid,
         qty: i.qty,
         unitPrice,
         lineTotal: unitPrice * i.qty,
       }
     })
     .filter(Boolean)
+
+  // Jika keranjang lokal berisi produk baru yang belum ada di prop products (misal baru ditambah di tab lain),
+  // muat ulang prop products secara aman tanpa menghapus isian form.
+  useEffect(() => {
+    if (!cart.length || items.length >= cart.length) return
+    const missingSig = cart
+      .filter((i) => !byId[String(i.id)])
+      .map((i) => i.id)
+      .sort()
+      .join(',')
+    if (!missingSig || reloadedSigRef.current === missingSig) return
+    reloadedSigRef.current = missingSig
+    router.reload({ only: ['products', 'paymentInfo'], preserveScroll: true, preserveState: true })
+  }, [cart, items.length, byId])
+
+  const staleVariantItems = items.filter((i) => i.variantInvalid)
   const total = items.reduce((s, i) => s + i.lineTotal, 0)
 
   const [idempotencyKey] = useState(() =>
@@ -93,6 +131,10 @@ export default function Checkout({ products = [], paymentInfo = null }) {
 
   const submit = (e) => {
     e.preventDefault()
+    if (!items.length || staleVariantItems.length > 0) {
+      errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
     form.transform((data) => ({
       ...data,
       idempotency_key: idempotencyKey,
@@ -104,9 +146,18 @@ export default function Checkout({ products = [], paymentInfo = null }) {
       })),
     }))
     form.post('/checkout', {
-      onSuccess: () => {
-        clearCart()
-        setCart([])
+      preserveScroll: true,
+      onSuccess: (page) => {
+        // Hanya kosongkan keranjang jika pesanan benar-benar berhasil dibuat & dialihkan ke Detail Pesanan
+        if (page?.component === 'Shop/OrderDetail') {
+          clearCart()
+          setCart([])
+        }
+      },
+      onError: () => {
+        window.requestAnimationFrame(() => {
+          errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        })
       },
     })
   }
@@ -147,8 +198,30 @@ export default function Checkout({ products = [], paymentInfo = null }) {
             <h2>{t('checkout_recipient')}</h2>
 
             {errorList.length > 0 && (
-              <div className="error" role="alert">
-                {errorList[0][1]}
+              <div ref={errorRef} className="error" role="alert">
+                {errorList.map(([field, msg]) => (
+                  <div key={field}>{msg}</div>
+                ))}
+              </div>
+            )}
+
+            {staleVariantItems.length > 0 && (
+              <div ref={errorList.length ? undefined : errorRef} className="error" role="alert">
+                {isEn
+                  ? 'One or more motif variants in your cart were updated by the store. Please remove and re-select the motif before placing your order:'
+                  : 'Sebagian varian motif di keranjang baru diperbarui oleh toko. Hapus lalu pilih ulang motifnya sebelum membuat pesanan:'}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                  {staleVariantItems.map((st) => (
+                    <button
+                      key={st.key}
+                      type="button"
+                      className="button ghost"
+                      onClick={() => setCart(removeItem(st.key))}
+                    >
+                      {isEn ? `Remove ${st.nama}` : `Hapus ${st.nama}`} ({st.variant})
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 

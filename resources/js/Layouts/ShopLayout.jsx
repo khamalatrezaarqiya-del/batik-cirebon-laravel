@@ -106,10 +106,17 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
 
   useEffect(() => {
     const syncCart = () => setCart(readCart())
+    const onStorage = (e) => {
+      if (!e.key || e.key === 'batik_cart') syncCart()
+    }
     syncCart()
     syncCartFromServer()
     window.addEventListener('cart:change', syncCart)
-    return () => window.removeEventListener('cart:change', syncCart)
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener('cart:change', syncCart)
+      window.removeEventListener('storage', onStorage)
+    }
   }, [])
 
   // Otomatis sinkronkan foto, harga, produk & keranjang saat kembali dari tab Admin ke tab Toko Web

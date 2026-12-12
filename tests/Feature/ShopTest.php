@@ -731,5 +731,32 @@ class ShopTest extends TestCase
         $this->assertSame(550_000, $variants[3]['harga']);
         $this->assertSame('Tanpa Pola Kemeja (Sarung & Selendang) - Motif 2', $variants[4]['full_name']);
         $this->assertSame(550_000, $variants[4]['harga']);
+
+        // Pastikan pengguna login (guard web) dapat checkout varian multi-peruntukan dengan mulus
+        $buyer = User::factory()->create(['is_admin' => false]);
+        $this->actingAs($buyer, 'web')
+            ->post('/checkout', [
+                'recipient_name' => $buyer->name,
+                'phone' => '081234567890',
+                'shipping_address' => 'Jl. Raya Panembahan No. 52, Cirebon',
+                'payment_method' => 'transfer',
+                'idempotency_key' => 'chk-buyer-sarimbit-001',
+                'items' => [
+                    [
+                        'product_id' => $product->id,
+                        'size' => null,
+                        'variant' => 'Tanpa Pola Kemeja (Sarung & Selendang) - Motif 2',
+                        'qty' => 1,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $order = Order::where('user_id', $buyer->id)->latest('id')->firstOrFail();
+        $this->assertSame(550_000, $order->grand_total);
+        $this->actingAs($buyer, 'web')
+            ->get("/pesanan/{$order->order_code}?new=1")
+            ->assertStatus(200)
+            ->assertSee('Tanpa Pola Kemeja (Sarung &amp; Selendang) - Motif 2', false);
     }
 }

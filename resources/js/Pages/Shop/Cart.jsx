@@ -30,19 +30,24 @@ export default function Cart({ products = [] }) {
 
   useEffect(() => {
     const sync = () => setCart(readCart())
+    const onStorage = (e) => {
+      if (!e.key || e.key === 'batik_cart') sync()
+    }
     window.addEventListener('cart:change', sync)
+    window.addEventListener('storage', onStorage)
     const onLang = () => setLang(readLang())
     window.addEventListener('lang:change', onLang)
     return () => {
       window.removeEventListener('cart:change', sync)
+      window.removeEventListener('storage', onStorage)
       window.removeEventListener('lang:change', onLang)
     }
   }, [])
 
-  const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products])
+  const byId = useMemo(() => Object.fromEntries(products.map((p) => [String(p.id), p])), [products])
   const items = cart
     .map((i) => {
-      const p = byId[i.id]
+      const p = byId[String(i.id)]
       if (!p) return null
       const unitPrice = resolveLinePrice(p, i.variant)
       const display = resolveVariantDisplay(p, i.variant)

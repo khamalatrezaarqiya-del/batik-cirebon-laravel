@@ -2,6 +2,11 @@
 const KEY = 'batik_cart'
 export const MAX_QTY = 10
 
+// Penghitung versi mutasi lokal agar respons async syncCartFromServer() yang terlambat
+// tidak pernah menimpa item baru yang baru ditambahkan pengguna ("Beli Sekarang" / "+").
+let cartMutationSeq = 0
+let inFlightSync = null
+
 export const lineKey = (id, size = '', variant = '') => {
   if (variant) return `${id}#${size || ''}#${variant}`
   return size ? `${id}#${size}` : String(id)
@@ -63,7 +68,10 @@ export function readCart() {
   }
 }
 
-export function writeCart(cart) {
+export function writeCart(cart, { fromSync = false } = {}) {
+  if (!fromSync) {
+    cartMutationSeq += 1
+  }
   try { localStorage.setItem(KEY, JSON.stringify(cart)) } catch { /* ignore */ }
   window.dispatchEvent(new Event('cart:change'))
   return cart
@@ -130,59 +138,102 @@ export function changeQty(k, delta) {
 export function removeItem(k) { return writeCart(readCart().filter((i) => i.k !== k)) }
 export function clearCart() { return writeCart([]) }
 
-/** Ambil harga, nama, stok, varian, dan foto terbaru dari server agar Mini Cart selalu sinkron dengan Admin. */
+/** Ambil harga, nama, stok, varian, dan foto terbaru dari server tanpa menimpa mutasi lokal yang lebih baru. */
 export async function syncCartFromServer() {
-  const current = readCart()
-  if (!current.length) return current
+  if (inFlightSync) return inFlightSync
 
-  const ids = [...new Set(current.map((i) => i.id).filter(Boolean))]
-  if (!ids.length) return current
+  const initial = readCart()
+  if (!initial.length) return initial
 
-  try {
-    const res = await fetch(`/api/cart-sync?ids=${encodeURIComponent(ids.join(','))}`, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-    })
-    if (!res.ok) return current
-    const payload = await res.json()
-    const byId = Object.fromEntries((payload.products || []).map((p) => [p.id, p]))
+  const ids = [...new Set(initial.map((i) => Number(i.id)).filter((id) => Number.isFinite(id) && id > 0))]
+  if (!ids.length) return initial
 
-    let changed = false
-    const updated = []
-    for (const item of current) {
-      const fresh = byId[item.id]
-      if (!fresh) {
-        changed = true
-        continue
+  const seqAtStart = cartMutationSeq
+  const queriedIds = new Set(ids.map(String))
+
+  const task = (async () => {
+    try {
+      const res = await fetch(`/api/cart-sync?ids=${encodeURIComponent(ids.join(','))}`, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      })
+      if (!res.ok) return readCart()
+      const payload = await res.json()
+      if (!payload || !Array.isArray(payload.products)) return readCart()
+
+      const byId = Object.fromEntries(payload.products.map((p) => [String(p.id), p]))
+
+      // Selalu baca ulang isi keranjang TERBARU dari localStorage setelah fetch selesai
+      // agar item yang baru ditambahkan selama fetch berjalan tidak pernah terhapus.
+      const latest = readCart()
+      const mutatedDuringFetch = cartMutationSeq !== seqAtStart
+
+      let changed = false
+      const updated = []
+
+      for (const item of latest) {
+        const idStr = String(item.id)
+        if (!queriedIds.has(idStr)) {
+          // Item baru yang ditambahkan saat sync berlangsung: pertahankan utuh
+          updated.push(item)
+          continue
+        }
+
+        const fresh = byId[idStr]
+        if (!fresh) {
+          // Hanya buang produk terhapus/nonaktif jika tidak ada mutasi lokal yang tumpang tindih
+          if (mutatedDuringFetch) {
+            updated.push(item)
+          } else {
+            changed = true
+          }
+          continue
+        }
+
+        const matchedVariant = resolveVariantForProduct(fresh, item.variant || '')
+        const canonicalVariant = matchedVariant
+          ? (matchedVariant.full_name || matchedVariant.name || item.variant || '')
+          : (item.variant || '')
+        const nextKey = lineKey(item.id, item.size || '', canonicalVariant)
+
+        const display = resolveVariantDisplay(fresh, canonicalVariant)
+        const nextMeta = {
+          nama: fresh.nama,
+          slug: fresh.slug,
+          harga: resolveLinePrice(fresh, canonicalVariant),
+          motif: display.motif,
+          c1: display.c1,
+          c2: display.c2,
+          foto: display.foto,
+          kategori_nama: fresh.kategori_nama || '',
+        }
+
+        if (
+          item.variant !== canonicalVariant ||
+          item.k !== nextKey ||
+          !item.meta ||
+          item.meta.harga !== nextMeta.harga ||
+          item.meta.nama !== nextMeta.nama ||
+          item.meta.slug !== nextMeta.slug ||
+          item.meta.foto !== nextMeta.foto
+        ) {
+          changed = true
+        }
+
+        updated.push({ ...item, k: nextKey, variant: canonicalVariant, meta: nextMeta })
       }
-      const display = resolveVariantDisplay(fresh, item.variant || '')
-      const nextMeta = {
-        nama: fresh.nama,
-        slug: fresh.slug,
-        harga: resolveLinePrice(fresh, item.variant || ''),
-        motif: display.motif,
-        c1: display.c1,
-        c2: display.c2,
-        foto: display.foto,
-        kategori_nama: fresh.kategori_nama || '',
+
+      if (changed) {
+        return writeCart(updated, { fromSync: true })
       }
-      if (
-        !item.meta ||
-        item.meta.harga !== nextMeta.harga ||
-        item.meta.nama !== nextMeta.nama ||
-        item.meta.slug !== nextMeta.slug ||
-        item.meta.foto !== nextMeta.foto
-      ) {
-        changed = true
-      }
-      updated.push({ ...item, meta: nextMeta })
+      return latest
+    } catch {
+      return readCart()
+    } finally {
+      inFlightSync = null
     }
+  })()
 
-    if (changed) {
-      return writeCart(updated)
-    }
-    return current
-  } catch {
-    return current
-  }
+  inFlightSync = task
+  return task
 }
