@@ -47,8 +47,7 @@ class QuickAddProductWidget extends Widget implements HasForms
             'stok' => 10,
             'deskripsi' => '',
             'foto' => null,
-            'bulk_variant_photos' => [],
-            'bulk_variant_tipe' => '',
+            'variants' => [],
             'is_active' => true,
             'is_best_seller' => false,
             'is_new' => true,
@@ -145,32 +144,47 @@ class QuickAddProductWidget extends Widget implements HasForms
                         ]),
                     ])->columnSpan(['md' => 1]),
 
-                    Forms\Components\Section::make('Tambah Banyak Motif & Peruntukan Sekaligus (Opsional)')
-                        ->description('Untuk produk bermotif banyak seperti SARIMBIT. Pilih peruntukan lalu tarik semua fotonya.')
+                    Forms\Components\Section::make('Varian Motif & Peruntukan Kain (Opsional)')
+                        ->description('Bisa tambah beberapa kelompok peruntukan (misal Sarung+Selendang+Pola vs Tanpa Pola Kemeja) dan unggah banyak foto sekaligus di tiap kelompok.')
                         ->compact()
                         ->collapsed()
                         ->schema([
-                            Forms\Components\TextInput::make('bulk_variant_tipe')
-                                ->label('Peruntukan / Paket Kain')
-                                ->placeholder('Contoh: Sarung, Selendang & Pola Kemeja')
-                                ->datalist(Product::VARIANT_TIPE_SUGGESTIONS)
-                                ->maxLength(60),
+                            Forms\Components\Repeater::make('variants')
+                                ->label('')
+                                ->defaultItems(0)
+                                ->collapsible()
+                                ->addActionLabel('Tambah Kelompok Peruntukan & Foto')
+                                ->schema([
+                                    Forms\Components\TextInput::make('tipe')
+                                        ->label('Peruntukan / Paket Kain')
+                                        ->placeholder('Misal: Sarung, Selendang & Pola Kemeja')
+                                        ->datalist(Product::VARIANT_TIPE_SUGGESTIONS)
+                                        ->maxLength(60),
 
-                            Forms\Components\FileUpload::make('bulk_variant_photos')
-                                ->label('Pilih Banyak Foto Motif Sekaligus')
-                                ->disk('public')
-                                ->visibility('public')
-                                ->directory('products/variants')
-                                ->multiple()
-                                ->reorderable()
-                                ->image()
-                                ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
-                                ->maxSize(2048)
-                                ->imagePreviewHeight('84')
-                                ->fetchFileInformation(false)
-                                ->columnSpan(['md' => 2]),
+                                    Forms\Components\TextInput::make('harga')
+                                        ->label('Harga Paket (Opsional)')
+                                        ->inputMode('numeric')
+                                        ->prefix('Rp')
+                                        ->placeholder('Ikut harga dasar')
+                                        ->nullable(),
+
+                                    Forms\Components\FileUpload::make('photos')
+                                        ->label('Pilih Banyak Foto Motif Sekaligus')
+                                        ->disk('public')
+                                        ->visibility('public')
+                                        ->directory('products/variants')
+                                        ->multiple()
+                                        ->reorderable()
+                                        ->panelLayout('grid')
+                                        ->image()
+                                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                                        ->maxSize(2048)
+                                        ->imagePreviewHeight('84')
+                                        ->fetchFileInformation(false)
+                                        ->columnSpanFull(),
+                                ])
+                                ->columns(2),
                         ])
-                        ->columns(['default' => 1, 'md' => 3])
                         ->columnSpanFull(),
 
                     Forms\Components\Section::make('Detail Bahan, Teknik & Motif (Opsional)')
@@ -220,32 +234,7 @@ class QuickAddProductWidget extends Widget implements HasForms
             default => ['#6b3d1f', '#e6b871'],
         };
 
-        $variants = [];
-        $bulkTipe = filled($state['bulk_variant_tipe'] ?? null) ? trim((string) $state['bulk_variant_tipe']) : null;
-        $bulkPhotos = is_array($state['bulk_variant_photos'] ?? null) ? $state['bulk_variant_photos'] : [];
-
-        foreach ($bulkPhotos as $idx => $photoPath) {
-            if (! is_string($photoPath) || trim($photoPath) === '') {
-                continue;
-            }
-            $num = $idx + 1;
-            $variants[] = [
-                'name' => "Motif {$num}",
-                'tipe' => $bulkTipe,
-                'motif' => $state['motif'] ?? 'lainnya',
-                'bahan' => null,
-                'teknik' => null,
-                'deskripsi' => null,
-                'c1' => $palette[0],
-                'c2' => $palette[1],
-                'foto' => $photoPath,
-                'harga' => null,
-            ];
-        }
-
-        $mainFoto = $state['foto'] ?: ($variants[0]['foto'] ?? null);
-
-        $product = Product::create([
+        $payload = \App\Filament\Resources\ProductResource::mergeBulkVariantPhotos([
             'category_id' => $state['category_id'],
             'nama' => trim($state['nama']),
             'slug' => Product::uniqueSlug($state['nama']),
@@ -256,14 +245,16 @@ class QuickAddProductWidget extends Widget implements HasForms
             'gender' => $state['gender'] ?? 'unisex',
             'stok' => (int) $state['stok'],
             'deskripsi' => filled($state['deskripsi'] ?? null) ? trim($state['deskripsi']) : null,
-            'foto' => $mainFoto,
-            'variants' => count($variants) > 0 ? $variants : null,
+            'foto' => $state['foto'] ?: null,
+            'variants' => is_array($state['variants'] ?? null) ? $state['variants'] : [],
             'c1' => $palette[0],
             'c2' => $palette[1],
             'is_active' => (bool) ($state['is_active'] ?? true),
             'is_best_seller' => (bool) ($state['is_best_seller'] ?? false),
             'is_new' => (bool) ($state['is_new'] ?? false),
         ]);
+
+        $product = Product::create($payload);
 
         $categoryName = $product->category?->nama ?? 'Katalog';
 

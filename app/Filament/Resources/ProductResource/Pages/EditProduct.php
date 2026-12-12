@@ -12,9 +12,16 @@ class EditProduct extends EditRecord
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $data['bulk_variant_photos'] = [];
-        $data['bulk_variant_tipe'] = null;
-        $data['bulk_variant_harga'] = null;
+        if (is_array($data['variants'] ?? null)) {
+            $data['variants'] = array_map(function ($item) {
+                if (! is_array($item)) {
+                    return $item;
+                }
+                $item['photos'] = filled($item['foto'] ?? null) ? [$item['foto']] : [];
+
+                return $item;
+            }, array_values($data['variants']));
+        }
 
         return $data;
     }

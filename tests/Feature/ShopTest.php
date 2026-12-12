@@ -676,4 +676,52 @@ class ShopTest extends TestCase
         $this->assertSame($originalBytes, $response->getContent());
         $this->assertTrue(\Illuminate\Support\Facades\Storage::disk('public')->exists($stored));
     }
+
+    public function test_multiple_variant_groups_can_each_upload_multiple_photos_in_one_save(): void
+    {
+        $cat = Category::firstOrCreate(['slug' => 'kain'], ['nama' => 'Kain']);
+
+        $merged = \App\Filament\Resources\ProductResource::mergeBulkVariantPhotos([
+            'category_id' => $cat->id,
+            'nama' => 'SARIMBIT LENGKAP',
+            'harga' => 650_000,
+            'stok' => 8,
+            'is_active' => true,
+            'variants' => [
+                [
+                    'tipe' => 'Sarung, Selendang & Pola Kemeja',
+                    'harga' => null,
+                    'name' => '',
+                    'deskripsi' => 'Bisa untuk sarung, selendang, dan pola kemeja',
+                    'photos' => [
+                        'products/variants/a1.jpg',
+                        'products/variants/a2.jpg',
+                        'products/variants/a3.jpg',
+                    ],
+                ],
+                [
+                    'tipe' => 'Tanpa Pola Kemeja (Sarung & Selendang)',
+                    'harga' => '550.000',
+                    'name' => '',
+                    'deskripsi' => 'Hanya sarung dan selendang',
+                    'photos' => [
+                        'products/variants/b1.jpg',
+                        'products/variants/b2.jpg',
+                    ],
+                ],
+            ],
+        ]);
+
+        $product = Product::create($merged);
+        $variants = $product->normalizedVariants();
+
+        $this->assertCount(5, $variants);
+        $this->assertSame('products/variants/a1.jpg', $product->foto);
+        $this->assertSame('Sarung, Selendang & Pola Kemeja - Motif 1', $variants[0]['full_name']);
+        $this->assertSame('Sarung, Selendang & Pola Kemeja - Motif 3', $variants[2]['full_name']);
+        $this->assertSame('Tanpa Pola Kemeja (Sarung & Selendang) - Motif 1', $variants[3]['full_name']);
+        $this->assertSame(550_000, $variants[3]['harga']);
+        $this->assertSame('Tanpa Pola Kemeja (Sarung & Selendang) - Motif 2', $variants[4]['full_name']);
+        $this->assertSame(550_000, $variants[4]['harga']);
+    }
 }

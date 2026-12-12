@@ -108,74 +108,40 @@ class ProductResource extends Resource
                         ])->columns(2),
 
                     Forms\Components\Section::make('Varian Motif & Peruntukan Kain')
-                        ->description('Masukkan banyak motif dan bedakan peruntukan kainnya (misal: Sarung, Selendang & Pola Kemeja vs Tanpa Pola Kemeja) dalam 1 produk.')
+                        ->description('Setiap kelompok bisa langsung unggah banyak foto motif sekaligus. Klik "Tambah Varian / Peruntukan" untuk menambah kelompok peruntukan atau harga berbeda.')
                         ->compact()
                         ->schema([
-                            Forms\Components\Fieldset::make('Tambah Cepat Banyak Foto per Peruntukan')
-                                ->schema([
-                                    Forms\Components\TextInput::make('bulk_variant_tipe')
-                                        ->label('Peruntukan / Paket Kain')
-                                        ->placeholder('Misal: Sarung, Selendang & Pola Kemeja atau Tanpa Pola Kemeja')
-                                        ->datalist(Product::VARIANT_TIPE_SUGGESTIONS)
-                                        ->maxLength(60),
-
-                                    Forms\Components\TextInput::make('bulk_variant_harga')
-                                        ->label('Harga Paket Ini (Opsional)')
-                                        ->inputMode('numeric')
-                                        ->prefix('Rp')
-                                        ->placeholder('Ikut harga dasar')
-                                        ->nullable(),
-
-                                    Forms\Components\FileUpload::make('bulk_variant_photos')
-                                        ->label('Pilih Banyak Foto Motif Sekaligus')
-                                        ->disk('public')
-                                        ->visibility('public')
-                                        ->directory('products/variants')
-                                        ->multiple()
-                                        ->reorderable()
-                                        ->image()
-                                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
-                                        ->maxSize(2048)
-                                        ->imagePreviewHeight('84')
-                                        ->fetchFileInformation(false)
-                                        ->helperText('Tarik beberapa foto sekaligus lalu klik Simpan. Bisa diulang lagi untuk menambah kelompok peruntukan lain dengan harga berbeda.')
-                                        ->columnSpanFull(),
-                                ])
-                                ->columns(2),
-
                             Forms\Components\Repeater::make('variants')
-                                ->label('Daftar Varian Motif')
+                                ->label('')
                                 ->defaultItems(0)
                                 ->collapsible()
-                                ->collapsed()
+                                ->collapsed(fn (string $operation): bool => $operation === 'edit')
                                 ->cloneable()
                                 ->reorderable()
-                                ->addActionLabel('Tambah 1 Varian Manual')
+                                ->addActionLabel('Tambah Varian / Peruntukan')
                                 ->itemLabel(function (array $state): ?string {
                                     $price = isset($state['harga']) ? (int) preg_replace('/\D/', '', (string) $state['harga']) : 0;
+                                    $photoCount = is_array($state['photos'] ?? null)
+                                        ? count(array_filter($state['photos']))
+                                        : (filled($state['foto'] ?? null) ? 1 : 0);
                                     $parts = array_filter([
                                         filled($state['tipe'] ?? null) ? trim((string) $state['tipe']) : null,
                                         filled($state['name'] ?? null) ? trim((string) $state['name']) : null,
                                         $price > 0 ? 'Rp '.number_format($price, 0, ',', '.') : null,
+                                        $photoCount > 1 ? "{$photoCount} foto" : null,
                                     ]);
 
-                                    return $parts ? implode(' · ', $parts) : 'Varian Baru';
+                                    return $parts ? implode(' · ', $parts) : 'Kelompok Varian Baru';
                                 })
                                 ->schema([
-                                    Forms\Components\TextInput::make('name')
-                                        ->label('Nama Motif')
-                                        ->placeholder('Contoh: Motif 1')
-                                        ->required()
-                                        ->maxLength(120),
-
                                     Forms\Components\TextInput::make('tipe')
-                                        ->label('Peruntukan / Paket')
-                                        ->placeholder('Misal: Tanpa Pola Kemeja')
+                                        ->label('Peruntukan / Paket Kain')
+                                        ->placeholder('Misal: Sarung, Selendang & Pola Kemeja')
                                         ->datalist(Product::VARIANT_TIPE_SUGGESTIONS)
                                         ->maxLength(60),
 
                                     Forms\Components\TextInput::make('harga')
-                                        ->label('Harga Khusus (Opsional)')
+                                        ->label('Harga Paket (Opsional)')
                                         ->inputMode('numeric')
                                         ->prefix('Rp')
                                         ->placeholder('Ikut harga dasar')
@@ -187,23 +153,38 @@ class ProductResource extends Resource
                                             return $num > 0 ? $num : null;
                                         }),
 
+                                    Forms\Components\TextInput::make('name')
+                                        ->label('Nama Motif (Opsional)')
+                                        ->placeholder('Kosongkan = Motif 1, 2, dst.')
+                                        ->maxLength(120),
+
                                     Forms\Components\TextInput::make('deskripsi')
                                         ->label('Catatan Peruntukan (Opsional)')
                                         ->placeholder('Misal: Hanya sarung dan selendang, tanpa pola kemeja')
                                         ->maxLength(300)
                                         ->columnSpanFull(),
 
-                                    Forms\Components\FileUpload::make('foto')
-                                        ->label('Foto Motif')
+                                    Forms\Components\FileUpload::make('photos')
+                                        ->label('Foto Motif (Bisa Upload Banyak Sekaligus)')
                                         ->disk('public')
                                         ->visibility('public')
                                         ->directory('products/variants')
+                                        ->multiple()
+                                        ->reorderable()
+                                        ->panelLayout('grid')
                                         ->image()
                                         ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                                         ->maxSize(2048)
-                                        ->imagePreviewHeight('100')
+                                        ->imagePreviewHeight('96')
                                         ->fetchFileInformation(false)
+                                        ->helperText('Tarik 1 atau banyak foto sekaligus untuk peruntukan ini. Saat disimpan, tiap foto otomatis menjadi 1 pilihan motif.')
                                         ->columnSpanFull(),
+
+                                    Forms\Components\Hidden::make('motif'),
+                                    Forms\Components\Hidden::make('bahan'),
+                                    Forms\Components\Hidden::make('teknik'),
+                                    Forms\Components\Hidden::make('c1'),
+                                    Forms\Components\Hidden::make('c2'),
                                 ])
                                 ->columns(3),
                         ]),
@@ -521,7 +502,10 @@ class ProductResource extends Resource
             ->defaultSort('id', 'desc');
     }
 
-    /** Gabungkan foto massal yang baru diunggah ke dalam array variants produk sebelum disimpan. */
+    /**
+     * Pecah setiap baris varian yang mengunggah banyak foto sekaligus menjadi daftar varian motif rapi,
+     * serta tetap mendukung input legacy bulk_variant_photos bila dipanggil langsung.
+     */
     public static function mergeBulkVariantPhotos(array $data): array
     {
         $bulkPhotos = $data['bulk_variant_photos'] ?? [];
@@ -533,38 +517,131 @@ class ProductResource extends Resource
 
         unset($data['bulk_variant_photos'], $data['bulk_variant_tipe'], $data['bulk_variant_harga']);
 
-        if (is_array($bulkPhotos) && count($bulkPhotos) > 0) {
-            $variants = is_array($data['variants'] ?? null) ? array_values($data['variants']) : [];
-            $sameTipeCount = count(array_filter(
-                $variants,
-                fn ($v) => is_array($v) && mb_strtolower(trim((string) ($v['tipe'] ?? ''))) === mb_strtolower((string) ($bulkTipe ?? ''))
-            ));
-            $counter = $sameTipeCount;
+        $defaultMotif = filled($data['motif'] ?? null) ? (string) $data['motif'] : 'lainnya';
+        $defaultC1 = filled($data['c1'] ?? null) ? (string) $data['c1'] : '#6b3d1f';
+        $defaultC2 = filled($data['c2'] ?? null) ? (string) $data['c2'] : '#e6b871';
 
+        $expanded = [];
+        $counterByTipe = [];
+
+        $nextNumber = function (?string $tipe) use (&$counterByTipe): int {
+            $key = mb_strtolower((string) ($tipe ?? ''));
+            $counterByTipe[$key] = ($counterByTipe[$key] ?? 0) + 1;
+
+            return $counterByTipe[$key];
+        };
+
+        $rawVariants = is_array($data['variants'] ?? null) ? array_values($data['variants']) : [];
+        foreach ($rawVariants as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $tipe = filled($item['tipe'] ?? null) ? trim((string) $item['tipe']) : null;
+            $rawName = trim((string) ($item['name'] ?? ''));
+            $priceNum = isset($item['harga']) ? (int) preg_replace('/\D/', '', (string) $item['harga']) : 0;
+            $harga = $priceNum > 0 ? $priceNum : null;
+            $deskripsi = filled($item['deskripsi'] ?? null) ? trim((string) $item['deskripsi']) : null;
+            $motif = filled($item['motif'] ?? null) ? (string) $item['motif'] : $defaultMotif;
+            $bahan = filled($item['bahan'] ?? null) ? (string) $item['bahan'] : null;
+            $teknik = filled($item['teknik'] ?? null) ? (string) $item['teknik'] : null;
+            $c1 = filled($item['c1'] ?? null) ? (string) $item['c1'] : $defaultC1;
+            $c2 = filled($item['c2'] ?? null) ? (string) $item['c2'] : $defaultC2;
+
+            $photos = [];
+            if (is_array($item['photos'] ?? null)) {
+                foreach ($item['photos'] as $p) {
+                    if (is_string($p) && trim($p) !== '') {
+                        $photos[] = trim($p);
+                    }
+                }
+            } elseif (filled($item['foto'] ?? null)) {
+                $photos[] = trim((string) $item['foto']);
+            }
+
+            if (count($photos) === 0) {
+                if ($rawName === '' && $tipe === null) {
+                    continue;
+                }
+                $num = $nextNumber($tipe);
+                $expanded[] = [
+                    'name' => $rawName !== '' ? $rawName : "Motif {$num}",
+                    'tipe' => $tipe,
+                    'motif' => $motif,
+                    'bahan' => $bahan,
+                    'teknik' => $teknik,
+                    'deskripsi' => $deskripsi,
+                    'c1' => $c1,
+                    'c2' => $c2,
+                    'foto' => null,
+                    'harga' => $harga,
+                ];
+
+                continue;
+            }
+
+            if (count($photos) === 1) {
+                $num = $nextNumber($tipe);
+                $expanded[] = [
+                    'name' => $rawName !== '' ? $rawName : "Motif {$num}",
+                    'tipe' => $tipe,
+                    'motif' => $motif,
+                    'bahan' => $bahan,
+                    'teknik' => $teknik,
+                    'deskripsi' => $deskripsi,
+                    'c1' => $c1,
+                    'c2' => $c2,
+                    'foto' => $photos[0],
+                    'harga' => $harga,
+                ];
+
+                continue;
+            }
+
+            // Beberapa foto diunggah barengan dalam 1 baris varian -> pecah otomatis jadi beberapa motif
+            foreach ($photos as $idx => $photoPath) {
+                $num = $nextNumber($tipe);
+                $label = $rawName !== '' ? "{$rawName} ".($idx + 1) : "Motif {$num}";
+                $expanded[] = [
+                    'name' => $label,
+                    'tipe' => $tipe,
+                    'motif' => $motif,
+                    'bahan' => $bahan,
+                    'teknik' => $teknik,
+                    'deskripsi' => $deskripsi,
+                    'c1' => $c1,
+                    'c2' => $c2,
+                    'foto' => $photoPath,
+                    'harga' => $harga,
+                ];
+            }
+        }
+
+        if (is_array($bulkPhotos) && count($bulkPhotos) > 0) {
             foreach ($bulkPhotos as $photoPath) {
                 if (! is_string($photoPath) || trim($photoPath) === '') {
                     continue;
                 }
-                $counter++;
-                $variants[] = [
-                    'name' => "Motif {$counter}",
+                $num = $nextNumber($bulkTipe);
+                $expanded[] = [
+                    'name' => "Motif {$num}",
                     'tipe' => $bulkTipe,
-                    'motif' => $data['motif'] ?? 'lainnya',
+                    'motif' => $defaultMotif,
                     'bahan' => null,
                     'teknik' => null,
                     'deskripsi' => null,
-                    'c1' => $data['c1'] ?? '#6b3d1f',
-                    'c2' => $data['c2'] ?? '#e6b871',
-                    'foto' => $photoPath,
+                    'c1' => $defaultC1,
+                    'c2' => $defaultC2,
+                    'foto' => trim($photoPath),
                     'harga' => $bulkPrice,
                 ];
             }
+        }
 
-            $data['variants'] = $variants;
+        $data['variants'] = count($expanded) > 0 ? $expanded : null;
 
-            if (empty($data['foto']) && ! empty($variants[0]['foto'])) {
-                $data['foto'] = $variants[0]['foto'];
-            }
+        if (empty($data['foto']) && ! empty($expanded[0]['foto'])) {
+            $data['foto'] = $expanded[0]['foto'];
         }
 
         if (blank($data['motif'] ?? null)) {
