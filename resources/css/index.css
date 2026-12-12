@@ -947,7 +947,7 @@ h1, h2, h3, h4 {
   margin-top: var(--s-16);
   overflow: hidden;
   display: flex;
-  align-items: flex-end;
+  align-items: stretch;
   background: #171717;
 }
 .fullbleed-campaign-media {
@@ -967,8 +967,11 @@ h1, h2, h3, h4 {
   position: relative;
   z-index: 2;
   width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
   padding: var(--s-16) 0 var(--s-12);
-  background: linear-gradient(90deg, rgba(15, 15, 15, 0.74) 0%, rgba(15, 15, 15, 0.38) 48%, rgba(15, 15, 15, 0.06) 100%);
+  background: linear-gradient(90deg, rgba(15, 15, 15, 0.72) 0%, rgba(15, 15, 15, 0.4) 44%, rgba(15, 15, 15, 0.08) 74%, rgba(15, 15, 15, 0) 100%);
 }
 .fullbleed-campaign-copy {
   max-width: 520px;

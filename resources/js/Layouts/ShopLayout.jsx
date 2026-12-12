@@ -300,7 +300,12 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
                   aria-label={t('search')}
                 />
                 {q && (
-                  <button type="button" className="search-clear" onClick={() => setQ('')} aria-label="Bersihkan pencarian">
+                  <button
+                    type="button"
+                    className="search-clear"
+                    onClick={() => setQ('')}
+                    aria-label={lang === 'en' ? 'Clear search' : 'Bersihkan pencarian'}
+                  >
                     <IconClose />
                   </button>
                 )}
@@ -355,7 +360,7 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
               <ul>
                 <li><a href={waLink('', storeWhatsapp)} target="_blank" rel="noreferrer">WhatsApp</a></li>
                 <li><a href={IG_URL} target="_blank" rel="noreferrer">Instagram (@daffabatikcirebon)</a></li>
-                <li><a href={MAPS_URL} target="_blank" rel="noreferrer">Google Maps Workshop</a></li>
+                <li><a href={MAPS_URL} target="_blank" rel="noreferrer">{lang === 'en' ? 'Workshop on Google Maps' : 'Google Maps Workshop'}</a></li>
               </ul>
             </div>
           </div>
@@ -364,12 +369,16 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
         <div className="footer-bar">
           <div className="container footer-bar-inner">
             <span>© 2026 Batik Daffa. {t('rights')}</span>
-            <span>Panembahan, Kec. Plered, Kab. Cirebon · Sejak 2000-an</span>
+            <span>
+              {lang === 'en'
+                ? 'Panembahan, Plered, Cirebon · Est. 2000s'
+                : 'Panembahan, Kec. Plered, Kab. Cirebon · Sejak 2000-an'}
+            </span>
           </div>
         </div>
       </footer>
 
-      <CartDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} cart={cart} t={t} />
+      <CartDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} cart={cart} t={t} lang={lang} />
       <Toast onOpenCart={() => setDrawerOpen(true)} />
     </>
   )

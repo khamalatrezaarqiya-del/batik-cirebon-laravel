@@ -47,9 +47,13 @@ export default function Login({ status, canResetPassword }) {
       <div className="section">
         <form className="form auth-form" onSubmit={submit}>
           <div>
-            <span className="auth-kicker">Akun Batik Daffa</span>
+            <span className="auth-kicker">{lang === 'en' ? 'Batik Daffa Account' : 'Akun Batik Daffa'}</span>
             <h2>{t('login_title')}</h2>
-            <p className="auth-sub">Masuk untuk memantau riwayat pesanan dan checkout lebih cepat.</p>
+            <p className="auth-sub">
+              {lang === 'en'
+                ? 'Sign in to track your order history and check out faster.'
+                : 'Masuk untuk memantau riwayat pesanan dan checkout lebih cepat.'}
+            </p>
           </div>
 
           {status && <p className="ok" role="status">{status}</p>}
@@ -67,7 +71,7 @@ export default function Login({ status, canResetPassword }) {
               autoComplete="username"
               autoFocus
               required
-              placeholder="nama@email.com"
+              placeholder={lang === 'en' ? 'name@email.com' : 'nama@email.com'}
               aria-invalid={Boolean(errors.email)}
               onChange={(e) => setData('email', e.target.value)}
             />
@@ -106,18 +110,18 @@ export default function Login({ status, canResetPassword }) {
                 checked={data.remember}
                 onChange={(e) => setData('remember', e.target.checked)}
               />
-              <span>Ingat saya</span>
+              <span>{lang === 'en' ? 'Remember me' : 'Ingat saya'}</span>
             </label>
 
             {canResetPassword && (
               <Link href={route('password.request')} className="text-link">
-                Lupa kata sandi?
+                {lang === 'en' ? 'Forgot password?' : 'Lupa kata sandi?'}
               </Link>
             )}
           </div>
 
           <button className="button button-lg" type="submit" disabled={processing} aria-busy={processing}>
-            {processing ? 'Memproses…' : t('login')}
+            {processing ? (lang === 'en' ? 'Signing in…' : 'Memproses…') : t('login')}
           </button>
 
           <p className="form-switch">

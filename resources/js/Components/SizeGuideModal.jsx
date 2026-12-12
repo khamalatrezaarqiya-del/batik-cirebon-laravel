@@ -24,11 +24,12 @@ const SIZE_ROWS_WANITA = [
   ['XXL', '114 - 118 cm', '73 cm', '46 cm'],
 ]
 
-export default function SizeGuideModal({ open, onClose, productName = '', defaultTab = 'pria' }) {
+export default function SizeGuideModal({ open, onClose, productName = '', defaultTab = 'pria', lang = 'id' }) {
   const { props } = usePage()
   const storeWhatsapp = props?.storeWhatsapp || ''
   const [tab, setTab] = useState(defaultTab)
   const closeRef = useRef(null)
+  const isEn = lang === 'en'
 
   useEffect(() => {
     setTab(defaultTab)
@@ -65,15 +66,25 @@ export default function SizeGuideModal({ open, onClose, productName = '', defaul
       >
         <div className="modal-head">
           <div>
-            <h2 id="size-modal-title">Panduan Ukuran Pria &amp; Wanita</h2>
-            <p className="muted-text">Standar potongan reguler Batik Daffa (toleransi jahit 1-2 cm).</p>
+            <h2 id="size-modal-title">{isEn ? 'Men & Women Size Guide' : 'Panduan Ukuran Pria dan Wanita'}</h2>
+            <p className="muted-text">
+              {isEn
+                ? 'Batik Daffa regular fit standard (1-2 cm tailoring tolerance).'
+                : 'Standar potongan reguler Batik Daffa (toleransi jahit 1-2 cm).'}
+            </p>
           </div>
-          <button ref={closeRef} type="button" className="drawer-close" onClick={onClose} aria-label="Tutup panduan ukuran">
+          <button
+            ref={closeRef}
+            type="button"
+            className="drawer-close"
+            onClick={onClose}
+            aria-label={isEn ? 'Close size guide' : 'Tutup panduan ukuran'}
+          >
             <IconClose />
           </button>
         </div>
 
-        <div className="size-tabs" role="tablist" aria-label="Pilih panduan ukuran">
+        <div className="size-tabs" role="tablist" aria-label={isEn ? 'Choose size chart' : 'Pilih panduan ukuran'}>
           <button
             type="button"
             role="tab"
@@ -81,7 +92,7 @@ export default function SizeGuideModal({ open, onClose, productName = '', defaul
             className={`size-tab${tab === 'pria' ? ' active' : ''}`}
             onClick={() => setTab('pria')}
           >
-            Busana Pria (Kemeja)
+            {isEn ? "Men's Apparel (Shirts)" : 'Busana Pria (Kemeja)'}
           </button>
           <button
             type="button"
@@ -90,7 +101,7 @@ export default function SizeGuideModal({ open, onClose, productName = '', defaul
             className={`size-tab${tab === 'wanita' ? ' active' : ''}`}
             onClick={() => setTab('wanita')}
           >
-            Busana Wanita (Blouse / Dress)
+            {isEn ? "Women's Apparel (Blouse / Dress)" : 'Busana Wanita (Blouse / Dress)'}
           </button>
         </div>
 
@@ -98,10 +109,10 @@ export default function SizeGuideModal({ open, onClose, productName = '', defaul
           <table className="size-table">
             <thead>
               <tr>
-                <th>Ukuran</th>
-                <th>Lingkar Dada</th>
-                <th>Panjang Baju</th>
-                <th>Lebar Bahu</th>
+                <th>{isEn ? 'Size' : 'Ukuran'}</th>
+                <th>{isEn ? 'Chest' : 'Lingkar Dada'}</th>
+                <th>{isEn ? 'Length' : 'Panjang Baju'}</th>
+                <th>{isEn ? 'Shoulder' : 'Lebar Bahu'}</th>
               </tr>
             </thead>
             <tbody>
@@ -118,14 +129,23 @@ export default function SizeGuideModal({ open, onClose, productName = '', defaul
         </div>
 
         <div className="modal-foot">
-          <p className="muted-text">Tersedia garansi penukaran ukuran atau jahit ukuran custom via WhatsApp.</p>
+          <p className="muted-text">
+            {isEn
+              ? 'Size exchange warranty and custom tailoring are available via WhatsApp.'
+              : 'Tersedia garansi penukaran ukuran atau jahit ukuran custom via WhatsApp.'}
+          </p>
           <a
             className="button ghost"
-            href={waLink(`Halo Batik Daffa, saya ingin konsultasi ukuran (${tab}) untuk ${productName || 'busana batik'}.`, storeWhatsapp)}
+            href={waLink(
+              isEn
+                ? `Hello Batik Daffa, I would like sizing advice (${tab === 'wanita' ? 'Women' : 'Men'}) for ${productName || 'batik apparel'}.`
+                : `Halo Batik Daffa, saya ingin konsultasi ukuran (${tab}) untuk ${productName || 'busana batik'}.`,
+              storeWhatsapp
+            )}
             target="_blank"
             rel="noreferrer"
           >
-            Tanya via WhatsApp
+            {isEn ? 'Ask on WhatsApp' : 'Tanya via WhatsApp'}
           </a>
         </div>
       </div>

@@ -8,33 +8,33 @@ import { makeT, readLang } from '../../Lib/i18n.js'
 
 const MOTIFS = [
   { key: 'all', labelKey: 'motif_all' },
-  { key: 'mega', label: 'Mega Mendung' },
-  { key: 'singaan', label: 'Singaan' },
-  { key: 'wadasan', label: 'Wadasan' },
-  { key: 'truntum', label: 'Truntum' },
-  { key: 'kawung', label: 'Kawung' },
-]
-
-const BAHANS = [
-  { key: 'all', labelKey: 'bahan_all' },
-  { key: 'viscose', label: 'Viscose' },
-  { key: 'doby', label: 'Doby' },
-  { key: 'atbm', label: 'ATBM' },
-  { key: 'katun', label: 'Katun' },
-]
-
-const TEKNIKS = [
-  { key: 'all', labelKey: 'teknik_all' },
-  { key: 'tulis', label: 'Batik Tulis Murni' },
-  { key: 'cap', label: 'Batik Cap' },
-  { key: 'kombinasi', label: 'Kombinasi Cap & Tulis' },
+  { key: 'mega', id: 'Mega Mendung', en: 'Mega Mendung' },
+  { key: 'singaan', id: 'Singaan', en: 'Singaan' },
+  { key: 'wadasan', id: 'Wadasan', en: 'Wadasan' },
+  { key: 'truntum', id: 'Truntum', en: 'Truntum' },
+  { key: 'kawung', id: 'Kawung', en: 'Kawung' },
 ]
 
 const GENDERS = [
   { key: 'all', labelKey: 'gender_all' },
-  { key: 'pria', label: 'Pria' },
-  { key: 'wanita', label: 'Wanita' },
-  { key: 'unisex', label: 'Unisex / Kain' },
+  { key: 'pria', id: 'Pria', en: 'Men' },
+  { key: 'wanita', id: 'Wanita', en: 'Women' },
+  { key: 'unisex', id: 'Unisex / Kain', en: 'Unisex / Fabrics' },
+]
+
+const BAHANS = [
+  { key: 'all', labelKey: 'bahan_all' },
+  { key: 'viscose', id: 'Viscose', en: 'Viscose' },
+  { key: 'doby', id: 'Doby', en: 'Doby' },
+  { key: 'atbm', id: 'ATBM', en: 'ATBM (Handloom)' },
+  { key: 'katun', id: 'Katun', en: 'Cotton' },
+]
+
+const TEKNIKS = [
+  { key: 'all', labelKey: 'teknik_all' },
+  { key: 'tulis', id: 'Batik Tulis Murni', en: 'Pure Hand-Drawn Batik' },
+  { key: 'cap', id: 'Batik Cap', en: 'Stamped Batik' },
+  { key: 'kombinasi', id: 'Kombinasi Cap & Tulis', en: 'Stamped & Hand-Drawn' },
 ]
 
 const PRICE_RANGES = [
@@ -80,7 +80,17 @@ function formatPageLabel(label, lang = 'id') {
   return raw
 }
 
-function FilterGroups({ categories, cat, motif, bahan, teknik, gender, price, stock, setParam, t }) {
+function optionLabel(item, lang, t) {
+  if (item.labelKey) return t(item.labelKey)
+  return lang === 'en' ? item.en : item.id
+}
+
+function categoryName(c, lang, t) {
+  if (!c) return ''
+  return lang === 'en' && ['kain', 'pakaian', 'aksesoris'].includes(c.slug) ? t(c.slug) : c.nama
+}
+
+function FilterGroups({ categories, cat, motif, bahan, teknik, gender, price, stock, setParam, t, lang }) {
   return (
     <div className="filter-groups">
       <div className="filter-group">
@@ -102,7 +112,7 @@ function FilterGroups({ categories, cat, motif, bahan, teknik, gender, price, st
               aria-pressed={cat === c.slug}
               onClick={() => setParam('cat', c.slug)}
             >
-              <span>{c.nama}</span>
+              <span>{categoryName(c, lang, t)}</span>
               {typeof c.products_count === 'number' && (
                 <span className="filter-opt-count">{c.products_count}</span>
               )}
@@ -111,57 +121,7 @@ function FilterGroups({ categories, cat, motif, bahan, teknik, gender, price, st
         </div>
       </div>
 
-      <div className="filter-group">
-        <h3>{t('filter_motif')}</h3>
-        <div className="filter-options" role="group" aria-label={t('filter_motif')}>
-          {MOTIFS.map((m) => (
-            <button
-              type="button"
-              key={m.key}
-              className={`filter-opt${motif === m.key ? ' active' : ''}`}
-              aria-pressed={motif === m.key}
-              onClick={() => setParam('motif', m.key)}
-            >
-              <span>{m.labelKey ? t(m.labelKey) : m.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="filter-group">
-        <h3>{t('filter_bahan')}</h3>
-        <div className="filter-options" role="group" aria-label={t('filter_bahan')}>
-          {BAHANS.map((b) => (
-            <button
-              type="button"
-              key={b.key}
-              className={`filter-opt${bahan === b.key ? ' active' : ''}`}
-              aria-pressed={bahan === b.key}
-              onClick={() => setParam('bahan', b.key)}
-            >
-              <span>{b.labelKey ? t(b.labelKey) : b.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="filter-group">
-        <h3>{t('filter_teknik')}</h3>
-        <div className="filter-options" role="group" aria-label={t('filter_teknik')}>
-          {TEKNIKS.map((tk) => (
-            <button
-              type="button"
-              key={tk.key}
-              className={`filter-opt${teknik === tk.key ? ' active' : ''}`}
-              aria-pressed={teknik === tk.key}
-              onClick={() => setParam('teknik', tk.key)}
-            >
-              <span>{tk.labelKey ? t(tk.labelKey) : tk.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
+      {/* Gender filter placed prominently near the top right under Category */}
       <div className="filter-group">
         <h3>{t('filter_gender')}</h3>
         <div className="filter-options" role="group" aria-label={t('filter_gender')}>
@@ -173,7 +133,7 @@ function FilterGroups({ categories, cat, motif, bahan, teknik, gender, price, st
               aria-pressed={gender === g.key}
               onClick={() => setParam('gender', g.key)}
             >
-              <span>{g.labelKey ? t(g.labelKey) : g.label}</span>
+              <span>{optionLabel(g, lang, t)}</span>
             </button>
           ))}
         </div>
@@ -191,6 +151,57 @@ function FilterGroups({ categories, cat, motif, bahan, teknik, gender, price, st
               onClick={() => setParam('price', p.key)}
             >
               <span>{t(p.labelKey)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="filter-group">
+        <h3>{t('filter_motif')}</h3>
+        <div className="filter-options" role="group" aria-label={t('filter_motif')}>
+          {MOTIFS.map((m) => (
+            <button
+              type="button"
+              key={m.key}
+              className={`filter-opt${motif === m.key ? ' active' : ''}`}
+              aria-pressed={motif === m.key}
+              onClick={() => setParam('motif', m.key)}
+            >
+              <span>{optionLabel(m, lang, t)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="filter-group">
+        <h3>{t('filter_bahan')}</h3>
+        <div className="filter-options" role="group" aria-label={t('filter_bahan')}>
+          {BAHANS.map((b) => (
+            <button
+              type="button"
+              key={b.key}
+              className={`filter-opt${bahan === b.key ? ' active' : ''}`}
+              aria-pressed={bahan === b.key}
+              onClick={() => setParam('bahan', b.key)}
+            >
+              <span>{optionLabel(b, lang, t)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="filter-group">
+        <h3>{t('filter_teknik')}</h3>
+        <div className="filter-options" role="group" aria-label={t('filter_teknik')}>
+          {TEKNIKS.map((tk) => (
+            <button
+              type="button"
+              key={tk.key}
+              className={`filter-opt${teknik === tk.key ? ' active' : ''}`}
+              aria-pressed={teknik === tk.key}
+              onClick={() => setParam('teknik', tk.key)}
+            >
+              <span>{optionLabel(tk, lang, t)}</span>
             </button>
           ))}
         </div>
@@ -304,11 +315,12 @@ export default function Catalog({ products, categories = [], filters = {} }) {
     (stock !== 'all' ? 1 : 0) +
     (term !== '' ? 1 : 0)
 
-  const activeCatName = categories.find((c) => c.slug === cat)?.nama || cat
-  const activeMotifName = MOTIFS.find((m) => m.key === motif)?.label || motif
-  const activeBahanName = BAHANS.find((b) => b.key === bahan)?.label || bahan
-  const activeTeknikName = TEKNIKS.find((tk) => tk.key === teknik)?.label || teknik
-  const activeGenderName = GENDERS.find((g) => g.key === gender)?.label || gender
+  const activeCatObj = categories.find((c) => c.slug === cat)
+  const activeCatName = activeCatObj ? categoryName(activeCatObj, lang, t) : cat
+  const activeMotifObj = MOTIFS.find((m) => m.key === motif)
+  const activeBahanObj = BAHANS.find((b) => b.key === bahan)
+  const activeTeknikObj = TEKNIKS.find((tk) => tk.key === teknik)
+  const activeGenderObj = GENDERS.find((g) => g.key === gender)
   const activePriceObj = PRICE_RANGES.find((p) => p.key === price)
 
   return (
@@ -348,7 +360,7 @@ export default function Catalog({ products, categories = [], filters = {} }) {
                     setSearchTerm('')
                     if (term) setParam('q', '')
                   }}
-                  aria-label="Hapus kata pencarian"
+                  aria-label={lang === 'en' ? 'Clear search' : 'Hapus kata pencarian'}
                 >
                   <IconClose />
                 </button>
@@ -403,45 +415,46 @@ export default function Catalog({ products, categories = [], filters = {} }) {
               stock={stock}
               setParam={setParam}
               t={t}
+              lang={lang}
             />
           </aside>
 
           <div className="catalog-main">
             {activeFilterCount > 0 && (
-              <div className="active-chips" role="region" aria-label="Filter aktif">
+              <div className="active-chips" role="region" aria-label={lang === 'en' ? 'Active filters' : 'Filter aktif'}>
                 {cat !== 'all' && (
                   <button type="button" className="active-chip" onClick={() => setParam('cat', 'all')}>
                     <span>{activeCatName}</span>
                     <span aria-hidden="true">×</span>
                   </button>
                 )}
-                {motif !== 'all' && (
-                  <button type="button" className="active-chip" onClick={() => setParam('motif', 'all')}>
-                    <span>{activeMotifName}</span>
-                    <span aria-hidden="true">×</span>
-                  </button>
-                )}
-                {bahan !== 'all' && (
-                  <button type="button" className="active-chip" onClick={() => setParam('bahan', 'all')}>
-                    <span>{activeBahanName}</span>
-                    <span aria-hidden="true">×</span>
-                  </button>
-                )}
-                {teknik !== 'all' && (
-                  <button type="button" className="active-chip" onClick={() => setParam('teknik', 'all')}>
-                    <span>{activeTeknikName}</span>
-                    <span aria-hidden="true">×</span>
-                  </button>
-                )}
-                {gender !== 'all' && (
+                {gender !== 'all' && activeGenderObj && (
                   <button type="button" className="active-chip" onClick={() => setParam('gender', 'all')}>
-                    <span>{activeGenderName}</span>
+                    <span>{optionLabel(activeGenderObj, lang, t)}</span>
                     <span aria-hidden="true">×</span>
                   </button>
                 )}
                 {price !== 'all' && activePriceObj && (
                   <button type="button" className="active-chip" onClick={() => setParam('price', 'all')}>
                     <span>{t(activePriceObj.labelKey)}</span>
+                    <span aria-hidden="true">×</span>
+                  </button>
+                )}
+                {motif !== 'all' && activeMotifObj && (
+                  <button type="button" className="active-chip" onClick={() => setParam('motif', 'all')}>
+                    <span>{optionLabel(activeMotifObj, lang, t)}</span>
+                    <span aria-hidden="true">×</span>
+                  </button>
+                )}
+                {bahan !== 'all' && activeBahanObj && (
+                  <button type="button" className="active-chip" onClick={() => setParam('bahan', 'all')}>
+                    <span>{optionLabel(activeBahanObj, lang, t)}</span>
+                    <span aria-hidden="true">×</span>
+                  </button>
+                )}
+                {teknik !== 'all' && activeTeknikObj && (
+                  <button type="button" className="active-chip" onClick={() => setParam('teknik', 'all')}>
+                    <span>{optionLabel(activeTeknikObj, lang, t)}</span>
                     <span aria-hidden="true">×</span>
                   </button>
                 )}
@@ -477,7 +490,7 @@ export default function Catalog({ products, categories = [], filters = {} }) {
                 </div>
 
                 {products.last_page > 1 && (
-                  <nav className="pagination" aria-label="Halaman katalog">
+                  <nav className="pagination" aria-label={lang === 'en' ? 'Catalog pagination' : 'Halaman katalog'}>
                     {products.links.map((l, i) =>
                       l.url === null ? (
                         <span key={i} className="page-item disabled">{formatPageLabel(l.label, lang)}</span>
@@ -514,7 +527,7 @@ export default function Catalog({ products, categories = [], filters = {} }) {
                 type="button"
                 className="drawer-close"
                 onClick={() => setDrawerOpen(false)}
-                aria-label="Tutup filter"
+                aria-label={lang === 'en' ? 'Close filters' : 'Tutup filter'}
               >
                 <IconClose />
               </button>
@@ -532,13 +545,14 @@ export default function Catalog({ products, categories = [], filters = {} }) {
                 stock={stock}
                 setParam={setParam}
                 t={t}
+                lang={lang}
               />
             </div>
 
             <div className="drawer-foot">
               <div className="drawer-actions">
                 <button type="button" className="button" onClick={() => setDrawerOpen(false)}>
-                  Tampilkan {products?.total ?? 0} {t('products_count')}
+                  {lang === 'en' ? 'Show' : 'Tampilkan'} {products?.total ?? 0} {t('products_count')}
                 </button>
                 {activeFilterCount > 0 && (
                   <button type="button" className="button ghost" onClick={resetAll}>

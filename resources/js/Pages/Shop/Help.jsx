@@ -41,15 +41,23 @@ export default function Help({ topic }) {
     return () => window.removeEventListener('lang:change', onLang)
   }, [])
 
+  const isEn = lang === 'en'
+
   return (
     <ShopLayout title={t('footer_help')}>
       <div className="section">
-        <SectionTitle subtitle="Informasi lengkap mengenai pemesanan, panduan ukuran pria dan wanita, pembayaran, pengiriman JNE, J&T, Tiki, dan garansi Batik Daffa.">
+        <SectionTitle
+          subtitle={
+            isEn
+              ? 'Complete guide to ordering, men & women sizing, payments, JNE/J&T/Tiki delivery, and Batik Daffa warranty.'
+              : 'Informasi lengkap mengenai pemesanan, panduan ukuran pria dan wanita, pembayaran, pengiriman JNE, J&T, Tiki, dan garansi Batik Daffa.'
+          }
+        >
           {t('footer_help')}
         </SectionTitle>
 
         <div className="help-layout">
-          <nav className="help-nav" aria-label="Topik bantuan">
+          <nav className="help-nav" aria-label={isEn ? 'Help topics' : 'Topik bantuan'}>
             {TOPICS.map((tp) => {
               const active = tp.slug === current.slug
               return (
@@ -63,7 +71,7 @@ export default function Help({ topic }) {
                 </Link>
               )
             })}
-            <Link href="/tentang">Profil Usaha dan Grosir B2B</Link>
+            <Link href="/tentang">{isEn ? 'About & Wholesale B2B' : 'Profil Usaha dan Grosir B2B'}</Link>
           </nav>
 
           <div className="help-card">
@@ -75,15 +83,15 @@ export default function Help({ topic }) {
 
             {current.slug === 'ukuran' && (
               <>
-                <h4 className="size-group-title">Busana Pria (Kemeja Reguler)</h4>
+                <h4 className="size-group-title">{isEn ? "Men's Apparel (Regular Shirt)" : 'Busana Pria (Kemeja Reguler)'}</h4>
                 <div className="size-table-wrap">
                   <table className="size-table">
                     <thead>
                       <tr>
-                        <th>Ukuran</th>
-                        <th>Lingkar Dada</th>
-                        <th>Panjang Baju</th>
-                        <th>Lebar Bahu</th>
+                        <th>{isEn ? 'Size' : 'Ukuran'}</th>
+                        <th>{isEn ? 'Chest' : 'Lingkar Dada'}</th>
+                        <th>{isEn ? 'Length' : 'Panjang Baju'}</th>
+                        <th>{isEn ? 'Shoulder' : 'Lebar Bahu'}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -99,15 +107,15 @@ export default function Help({ topic }) {
                   </table>
                 </div>
 
-                <h4 className="size-group-title">Busana Wanita (Blouse dan Dress)</h4>
+                <h4 className="size-group-title">{isEn ? "Women's Apparel (Blouse & Dress)" : 'Busana Wanita (Blouse dan Dress)'}</h4>
                 <div className="size-table-wrap">
                   <table className="size-table">
                     <thead>
                       <tr>
-                        <th>Ukuran</th>
-                        <th>Lingkar Dada</th>
-                        <th>Panjang Baju</th>
-                        <th>Lebar Bahu</th>
+                        <th>{isEn ? 'Size' : 'Ukuran'}</th>
+                        <th>{isEn ? 'Chest' : 'Lingkar Dada'}</th>
+                        <th>{isEn ? 'Length' : 'Panjang Baju'}</th>
+                        <th>{isEn ? 'Shoulder' : 'Lebar Bahu'}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -127,7 +135,7 @@ export default function Help({ topic }) {
 
             <div className="help-callout">
               <div>
-                <strong>Butuh bantuan lebih lanjut?</strong>
+                <strong>{isEn ? 'Need further assistance?' : 'Butuh bantuan lebih lanjut?'}</strong>
                 <p className="muted-text">
                   Workshop: Jl. Raya Panembahan No. 52/468, Panembahan, Kec. Plered, Kab. Cirebon, Jawa Barat 45154.
                 </p>
@@ -135,11 +143,16 @@ export default function Help({ topic }) {
               <div className="help-callout-actions">
                 <a
                   className="button"
-                  href={waLink('Halo Batik Daffa, saya butuh bantuan mengenai pemesanan batik.', storeWhatsapp)}
+                  href={waLink(
+                    isEn
+                      ? 'Hello Batik Daffa, I need assistance with my batik order.'
+                      : 'Halo Batik Daffa, saya butuh bantuan mengenai pemesanan batik.',
+                    storeWhatsapp
+                  )}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Hubungi WhatsApp
+                  {isEn ? 'Contact on WhatsApp' : 'Hubungi WhatsApp'}
                 </a>
                 {current.slug === 'pengiriman' ? (
                   <Link className="button ghost" href="/pesanan">{t('track_title')}</Link>

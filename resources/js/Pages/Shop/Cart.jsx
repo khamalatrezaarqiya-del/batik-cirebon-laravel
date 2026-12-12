@@ -58,11 +58,21 @@ export default function Cart({ products = [] }) {
     )
   }
 
+  const isEn = lang === 'en'
+
   return (
     <ShopLayout title={t('nav_cart')}>
       <div className="section">
-        <CheckoutSteps current={1} />
-        <SectionTitle subtitle={`${totalQty} item siap untuk dikonfirmasi.`}>{t('nav_cart')}</SectionTitle>
+        <CheckoutSteps current={1} lang={lang} />
+        <SectionTitle
+          subtitle={
+            isEn
+              ? `${totalQty} item${totalQty > 1 ? 's' : ''} ready for confirmation.`
+              : `${totalQty} item siap untuk dikonfirmasi.`
+          }
+        >
+          {t('nav_cart')}
+        </SectionTitle>
 
         <div className="checkout-layout">
           <div className="cart-list">
@@ -102,7 +112,7 @@ export default function Cart({ products = [] }) {
             </p>
             <p>
               <span>{t('shipping_label')}</span>
-              <span className="muted-text">Dikonfirmasi WA</span>
+              <span className="muted-text">{isEn ? 'Confirmed by admin' : 'Dikonfirmasi admin'}</span>
             </p>
             <hr />
             <p className="total-row">

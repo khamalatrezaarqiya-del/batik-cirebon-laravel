@@ -82,8 +82,40 @@ const IconChevronRight = () => (
   </svg>
 )
 
+const EN_SLIDE_MAP = {
+  'Warisan Mega Mendung': {
+    headline: 'Mega Mendung Heritage',
+    description: 'Hand-drawn, stamped, and combination coastal Cirebonese batik crafted by Panembahan, Plered artisans since the 2000s.',
+    ctaLabel: 'Explore Fabrics',
+  },
+  'Busana Batik Kontemporer': {
+    headline: 'Contemporary Batik Wear',
+    description: 'Curated shirts, blouses, and dresses tailored in Viscose, Doby, Cotton, and handwoven ATBM fabrics.',
+    ctaLabel: 'Shop Apparel',
+  },
+  'Ketelitian di Setiap Canting': {
+    headline: 'Craft in Every Stroke',
+    description: 'Handcrafted directly by Batik Daffa local artisans in Panembahan, Cirebon for retail and wholesale.',
+    ctaLabel: 'Shop Collection',
+  },
+}
+
+function localizeSlide(slide, lang) {
+  if (lang !== 'en') return slide
+  const mapped = EN_SLIDE_MAP[slide.headline]
+  if (!mapped) return slide
+  return {
+    ...slide,
+    headline: mapped.headline,
+    description: mapped.description,
+    ctaLabel: mapped.ctaLabel,
+  }
+}
+
 export default function HeroCarousel({ lang = 'id', slides: dynamicSlides = [] }) {
-  const slides = dynamicSlides?.length ? dynamicSlides : (SLIDES[lang] || SLIDES.id)
+  const slides = dynamicSlides?.length
+    ? dynamicSlides.map((s) => localizeSlide(s, lang))
+    : (SLIDES[lang] || SLIDES.id)
   const [index, setIndex] = useState(0)
   const [hoverPaused, setHoverPaused] = useState(false)
   const [focusPaused, setFocusPaused] = useState(false)

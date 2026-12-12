@@ -254,9 +254,9 @@ export const I18N = {
     hero_cta2: 'Ask on WhatsApp',
 
     featured: 'Best Sellers',
-    featured_sub: 'Most-loved batik pieces featuring coastal and classic motifs.',
+    featured_sub: 'Most-loved batik pieces featuring coastal Cirebonese and classic motifs.',
     newest: 'New Arrivals',
-    newest_sub: 'Recently finished fabrics and garments from our Trusmi workshop.',
+    newest_sub: 'Recently crafted fabrics and garments from our Panembahan, Cirebon workshop.',
     browse_category: 'Shop by Category',
     see_all: 'View All',
 
@@ -277,8 +277,8 @@ export const I18N = {
     bahan_all: 'All materials',
     filter_teknik: 'Technique',
     teknik_all: 'All techniques',
-    filter_gender: 'Fit / Gender',
-    gender_all: 'All fits',
+    filter_gender: 'Gender / Fit',
+    gender_all: 'All genders',
     filter_price: 'Price Range',
     price_all: 'All prices',
     price_under_200: 'Under Rp 200,000',
@@ -302,8 +302,8 @@ export const I18N = {
     back_to_catalog: 'Back to Catalog',
     qty: 'Qty',
     product_desc:
-      'Crafted by Batik Daffa artisans in Trusmi using traditional canting and hand-stamping techniques. Each piece carries authentic character.',
-    detail_made: 'Crafted by Batik Daffa artisans, Trusmi Cirebon',
+      'Crafted by Batik Daffa artisans in Panembahan, Plered, Cirebon using hand-drawn canting, stamped copper, and combination techniques. Each piece carries authentic coastal character.',
+    detail_made: 'Batik Daffa Workshop, Panembahan, Plered, Cirebon',
     detail_care: 'Care: gentle hand wash, dry in shade away from direct sunlight.',
 
     trust_quality: 'Trusted Craftsmanship',
@@ -325,7 +325,7 @@ export const I18N = {
     remove: 'Remove',
     continue_shopping: 'Browse Catalog',
     subtotal: 'Subtotal',
-    shipping_note: 'Shipping cost is confirmed via WhatsApp.',
+    shipping_note: 'Shipping cost is calculated and confirmed by our admin team when processing your order.',
 
     checkout_title: 'Order Confirmation',
     shipping_address: 'Shipping Address',
@@ -350,7 +350,7 @@ export const I18N = {
     track_sub: 'Enter your order code (e.g. ORD-XXXXXX) to check its latest status.',
     track_placeholder: 'Enter order code…',
     track_button: 'Track Order',
-    order_done: 'Order placed! Our admin team will verify your order and contact you shortly.',
+    order_done: 'Order recorded! The Batik Daffa admin team will verify your order shortly.',
     date_label: 'Date',
     status_label: 'Status',
     recipient_label: 'Recipient',
@@ -402,14 +402,14 @@ export const I18N = {
 
     help_cara_belanja_title: 'How to Shop',
     help_cara_belanja_p1:
-      'Pick an item in the Batik Daffa catalog, choose a size for apparel, then add it to your cart. Open your cart and continue to order confirmation.',
+      'Browse the Batik Daffa catalog by category, gender, coastal motif (Mega Mendung, Singaan, Wadasan, etc.), fabric material (Viscose, Doby, ATBM, Cotton), and technique. Select your size for apparel, then add to cart.',
     help_cara_belanja_p2:
-      'Enter the recipient name, WhatsApp number, and address. Shipping cost and payment details are confirmed via WhatsApp after your order is received.',
-    help_ukuran_title: 'Size Guide',
+      'Fill in the recipient name, active WhatsApp number, and shipping address, then pick a payment method (Bank Transfer or 50% Down Payment for large/custom orders). Our admin team will verify your order and reach out with shipping details.',
+    help_ukuran_title: 'Men & Women Size Guide',
     help_ukuran_p1:
-      'Apparel sizes follow standard S, M, L, and XL measurements. Fabric dimensions are listed in each product description.',
+      'Batik Daffa ready-to-wear apparel is available in Men and Women cuts from S, M, L, XL, up to XXL. For unstitched fabrics (Viscose, Doby, Cotton, ATBM), material and technique specifications appear on each product page.',
     help_ukuran_p2:
-      'If unsure, share your chest and length measurements on WhatsApp and the Batik Daffa team will help match your fit.',
+      'If you are unsure about sizing or need custom measurements and family uniforms, share your chest and length measurements via WhatsApp and our team will assist you.',
     help_pengiriman_title: 'Shipping & Payment',
     help_pengiriman_p1:
       'Regular orders ship from our workshop in Panembahan, Plered, Cirebon via JNE, J&T, and Tiki. Cargo shipping is available for wholesale orders.',

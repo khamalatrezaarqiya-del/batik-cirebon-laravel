@@ -58,17 +58,46 @@ export default function Home({ featured = [], newest = [], categories = [], hero
   const prevBest = () => setBestPage((p) => (p - 1 + bestPages.length) % bestPages.length)
   const nextBest = () => setBestPage((p) => (p + 1) % bestPages.length)
 
-  const banner = featuredBanner || {
-    label: lang === 'en' ? 'Signature Capsule' : 'Koleksi Pilihan',
-    title: lang === 'en' ? 'Mega Mendung & Singaan Essentials' : 'Harmoni Mega Mendung dan Singaan',
+  const defaultEnBanner = {
+    label: 'Signature Capsule',
+    title: 'Mega Mendung & Singaan Harmony',
     description:
-      lang === 'en'
-        ? 'Curated coastal motifs in refined tones, crafted on Viscose, Doby, Cotton, and exclusive ATBM fabrics.'
-        : 'Perpaduan corak pesisiran khas Cirebon pada bahan Viscose, Doby, Katun, hingga ATBM untuk beragam momen.',
-    ctaLabel: lang === 'en' ? 'Explore Collection' : 'Lihat Koleksi Mega Mendung',
+      'Curated coastal Cirebonese motifs crafted on Viscose, Doby, Cotton, and handwoven ATBM fabrics for every occasion.',
+    ctaLabel: 'Explore Mega Mendung',
     ctaHref: '/katalog?motif=mega',
     image: '/images/campaigns/featured-collection.jpg',
   }
+
+  const defaultIdBanner = {
+    label: 'Koleksi Pilihan',
+    title: 'Harmoni Mega Mendung dan Singaan',
+    description:
+      'Perpaduan corak pesisiran khas Cirebon pada bahan Viscose, Doby, Katun, hingga ATBM untuk beragam momen.',
+    ctaLabel: 'Lihat Koleksi Mega Mendung',
+    ctaHref: '/katalog?motif=mega',
+    image: '/images/campaigns/featured-collection.jpg',
+  }
+
+  const rawBanner = featuredBanner || (lang === 'en' ? defaultEnBanner : defaultIdBanner)
+  const isDefaultSeedBanner =
+    rawBanner &&
+    ['Harmoni Sogan & Mega Mendung', 'Harmoni Mega Mendung & Singaan', 'Harmoni Mega Mendung dan Singaan'].includes(
+      rawBanner.title
+    )
+
+  const banner =
+    lang === 'en' && isDefaultSeedBanner
+      ? {
+          ...rawBanner,
+          label: defaultEnBanner.label,
+          title: defaultEnBanner.title,
+          description: defaultEnBanner.description,
+          ctaLabel: defaultEnBanner.ctaLabel,
+        }
+      : rawBanner
+
+  const catLabel = (cat) =>
+    lang === 'en' && ['kain', 'pakaian', 'aksesoris'].includes(cat.slug) ? t(cat.slug) : cat.nama
 
   const craftPillars = lang === 'en'
     ? [
@@ -130,11 +159,11 @@ export default function Home({ featured = [], newest = [], categories = [], hero
             >
               <img
                 src={cat.image || CATEGORY_MEDIA[cat.slug] || '/images/categories/kain.jpg'}
-                alt={cat.nama}
+                alt={catLabel(cat)}
                 loading="lazy"
               />
               <div className="lookbook-card-overlay">
-                <h3>{cat.nama}</h3>
+                <h3>{catLabel(cat)}</h3>
                 <span className="lookbook-card-count">
                   {cat.products_count ?? 0} {t('products_count')}
                 </span>
@@ -215,7 +244,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
             </div>
             <div className="section-nav-group">
               {bestPages.length > 1 && (
-                <div className="carousel-nav" aria-label="Navigasi pilihan terlaris">
+                <div className="carousel-nav" aria-label={lang === 'en' ? 'Best sellers navigation' : 'Navigasi pilihan terlaris'}>
                   <span className="carousel-counter">
                     {safeBestPage + 1} / {bestPages.length}
                   </span>
@@ -223,7 +252,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
                     type="button"
                     className="carousel-nav-btn"
                     onClick={prevBest}
-                    aria-label="Produk terlaris sebelumnya"
+                    aria-label={lang === 'en' ? 'Previous best sellers' : 'Produk terlaris sebelumnya'}
                   >
                     <IconPrev />
                   </button>
@@ -231,7 +260,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
                     type="button"
                     className="carousel-nav-btn"
                     onClick={nextBest}
-                    aria-label="Produk terlaris selanjutnya"
+                    aria-label={lang === 'en' ? 'Next best sellers' : 'Produk terlaris selanjutnya'}
                   >
                     <IconNext />
                   </button>

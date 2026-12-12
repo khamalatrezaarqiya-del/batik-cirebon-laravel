@@ -9,10 +9,26 @@ import { formatRupiah } from '../../Lib/format.js'
 import { makeT, readLang } from '../../Lib/i18n.js'
 
 const ALL_PAYMENTS = [
-  { key: 'transfer', desc: 'Nomor rekening langsung tampil di bawah setelah dipilih (m-Banking / BCA).' },
-  { key: 'dp50', desc: 'Bayar DP 50% terlebih dahulu untuk pesanan nominal besar, seragam, atau custom.' },
-  { key: 'ewallet', desc: 'Scan QRIS langsung (GoPay, OVO, DANA, ShopeePay, m-Banking).' },
-  { key: 'cod', desc: 'Bayar tunai langsung saat paket tiba di alamat tujuan.' },
+  {
+    key: 'transfer',
+    id: 'Nomor rekening langsung tampil di bawah setelah dipilih (m-Banking / BCA).',
+    en: 'Bank account details appear immediately below once selected (m-Banking / BCA).',
+  },
+  {
+    key: 'dp50',
+    id: 'Bayar DP 50% terlebih dahulu untuk pesanan nominal besar, seragam, atau custom.',
+    en: 'Pay a 50% deposit upfront for large orders, uniforms, or custom requests.',
+  },
+  {
+    key: 'ewallet',
+    id: 'Scan QRIS langsung (GoPay, OVO, DANA, ShopeePay, m-Banking).',
+    en: 'Scan QRIS directly (GoPay, OVO, DANA, ShopeePay, or mobile banking).',
+  },
+  {
+    key: 'cod',
+    id: 'Bayar tunai langsung saat paket tiba di alamat tujuan.',
+    en: 'Pay cash directly upon delivery at your shipping address.',
+  },
 ]
 
 export default function Checkout({ products = [], paymentInfo = null }) {
@@ -95,12 +111,19 @@ export default function Checkout({ products = [], paymentInfo = null }) {
   }
 
   const errorList = Object.entries(form.errors)
+  const isEn = lang === 'en'
 
   return (
     <ShopLayout title={t('checkout_title')}>
       <div className="section">
-        <CheckoutSteps current={2} />
-        <SectionTitle subtitle="Lengkapi alamat dan pilih metode pembayaran. Admin kami akan mengonfirmasi dan menghubungi Anda setelah pesanan tercatat.">
+        <CheckoutSteps current={2} lang={lang} />
+        <SectionTitle
+          subtitle={
+            isEn
+              ? 'Complete your shipping address and choose a payment method. Our admin team will verify your order shortly.'
+              : 'Lengkapi alamat dan pilih metode pembayaran. Admin kami akan mengonfirmasi dan menghubungi Anda setelah pesanan tercatat.'
+          }
+        >
           {t('checkout_title')}
         </SectionTitle>
 
@@ -115,7 +138,7 @@ export default function Checkout({ products = [], paymentInfo = null }) {
             )}
 
             <label>
-              <span>{t('recipient_name')} <abbr className="req" title="Wajib diisi">*</abbr></span>
+              <span>{t('recipient_name')} <abbr className="req" title={isEn ? 'Required' : 'Wajib diisi'}>*</abbr></span>
               <input
                 name="recipient_name"
                 value={form.data.recipient_name}
@@ -126,7 +149,7 @@ export default function Checkout({ products = [], paymentInfo = null }) {
               />
             </label>
             <label>
-              <span>{t('recipient_phone')} <abbr className="req" title="Wajib diisi">*</abbr></span>
+              <span>{t('recipient_phone')} <abbr className="req" title={isEn ? 'Required' : 'Wajib diisi'}>*</abbr></span>
               <input
                 name="phone"
                 type="tel"
@@ -137,16 +160,24 @@ export default function Checkout({ products = [], paymentInfo = null }) {
                 autoComplete="tel"
                 aria-invalid={Boolean(form.errors.phone)}
               />
-              <span className="field-hint">Admin Batik Daffa akan menghubungi nomor ini untuk konfirmasi pengiriman &amp; resi.</span>
+              <span className="field-hint">
+                {isEn
+                  ? 'Batik Daffa admin will contact this number for shipping confirmation and tracking.'
+                  : 'Admin Batik Daffa akan menghubungi nomor ini untuk konfirmasi pengiriman dan resi.'}
+              </span>
             </label>
             <label>
-              <span>{t('shipping_address')} <abbr className="req" title="Wajib diisi">*</abbr></span>
+              <span>{t('shipping_address')} <abbr className="req" title={isEn ? 'Required' : 'Wajib diisi'}>*</abbr></span>
               <textarea
                 name="shipping_address"
                 rows="3"
                 value={form.data.shipping_address}
                 onChange={(e) => form.setData('shipping_address', e.target.value)}
-                placeholder="Jalan, nomor rumah, RT/RW, kelurahan, kecamatan, kota, kode pos…"
+                placeholder={
+                  isEn
+                    ? 'Street, house number, district, city, postal code…'
+                    : 'Jalan, nomor rumah, RT/RW, kelurahan, kecamatan, kota, kode pos…'
+                }
                 required
                 autoComplete="street-address"
                 aria-invalid={Boolean(form.errors.shipping_address)}
@@ -159,7 +190,11 @@ export default function Checkout({ products = [], paymentInfo = null }) {
                 rows="2"
                 value={form.data.note}
                 onChange={(e) => form.setData('note', e.target.value)}
-                placeholder="Contoh: pilih ekspedisi JNE / J&T / Tiki, bungkus kado, dsb."
+                placeholder={
+                  isEn
+                    ? 'Example: preferred courier JNE / J&T / Tiki, gift wrapping, etc.'
+                    : 'Contoh: pilih ekspedisi JNE / J&T / Tiki, bungkus kado, dsb.'
+                }
               />
             </label>
 
@@ -176,7 +211,7 @@ export default function Checkout({ products = [], paymentInfo = null }) {
                   />
                   <span className="radio-body">
                     <strong>{t('pay_' + p.key)}</strong>
-                    <small>{p.desc}</small>
+                    <small>{isEn ? p.en : p.id}</small>
                   </span>
                 </label>
               ))}
@@ -186,10 +221,11 @@ export default function Checkout({ products = [], paymentInfo = null }) {
               method={form.data.payment_method}
               paymentInfo={paymentInfo}
               amount={total}
+              lang={lang}
             />
 
             <button className="button button-lg" type="submit" disabled={form.processing} aria-busy={form.processing}>
-              {form.processing ? 'Memproses Pesanan…' : t('place_order')}
+              {form.processing ? (isEn ? 'Processing Order…' : 'Memproses Pesanan…') : t('place_order')}
             </button>
           </form>
 
@@ -207,7 +243,9 @@ export default function Checkout({ products = [], paymentInfo = null }) {
               <strong>{formatRupiah(total)}</strong>
             </p>
             <small>{t('shipping_note')}</small>
-            <Link className="text-link" href="/keranjang" style={{ marginTop: 4 }}>← Ubah Keranjang</Link>
+            <Link className="text-link" href="/keranjang" style={{ marginTop: 4 }}>
+              {isEn ? '← Edit Cart' : '← Ubah Keranjang'}
+            </Link>
           </aside>
         </div>
       </div>

@@ -32,11 +32,20 @@ const IconStar = ({ filled }) => (
 
 const TIMELINE = ['baru', 'diproses', 'dikirim', 'selesai']
 const RATING_LABELS = {
-  1: 'Sangat Kurang',
-  2: 'Kurang',
-  3: 'Cukup',
-  4: 'Puas',
-  5: 'Sangat Puas',
+  id: {
+    1: 'Sangat Kurang',
+    2: 'Kurang',
+    3: 'Cukup',
+    4: 'Puas',
+    5: 'Sangat Puas',
+  },
+  en: {
+    1: 'Very Poor',
+    2: 'Poor',
+    3: 'Fair',
+    4: 'Satisfied',
+    5: 'Very Satisfied',
+  },
 }
 
 export default function OrderDetail({ order, paymentInfo = null, requiresVerification = false }) {
@@ -95,13 +104,23 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
     })
   }
 
-  const helpMessage = `Halo Batik Daffa, saya membutuhkan bantuan terkait pesanan *${order.order_code}* atas nama ${order.recipient_name}.`
+  const isEn = lang === 'en'
+  const ratingLabels = RATING_LABELS[lang] || RATING_LABELS.id
+  const helpMessage = isEn
+    ? `Hello Batik Daffa, I need assistance regarding order *${order.order_code}* under the name ${order.recipient_name}.`
+    : `Halo Batik Daffa, saya membutuhkan bantuan terkait pesanan *${order.order_code}* atas nama ${order.recipient_name}.`
 
   return (
     <ShopLayout title={order.order_code}>
       <div className="section">
-        {isNewParam && <CheckoutSteps current={3} />}
-        <SectionTitle subtitle="Simpan kode pesanan ini untuk memantau status verifikasi dan pengiriman kapan saja.">
+        {isNewParam && <CheckoutSteps current={3} lang={lang} />}
+        <SectionTitle
+          subtitle={
+            isEn
+              ? 'Save this order code to monitor verification and delivery status anytime.'
+              : 'Simpan kode pesanan ini untuk memantau status verifikasi dan pengiriman kapan saja.'
+          }
+        >
           {order.order_code}
         </SectionTitle>
 
@@ -141,9 +160,11 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
           {requiresVerification && (
             <form className="order-confirm-card" onSubmit={submitVerify} style={{ marginBottom: 24, display: 'block' }}>
               <div style={{ marginBottom: 12 }}>
-                <strong>Verifikasi Nomor Telepon Penerima</strong>
+                <strong>{isEn ? 'Verify Recipient Phone Number' : 'Verifikasi Nomor Telepon Penerima'}</strong>
                 <p className="muted-text">
-                  Untuk melindungi privasi alamat pelanggan, masukkan nomor WhatsApp/HP penerima yang digunakan saat checkout untuk melihat alamat lengkap, instruksi pembayaran, dan konfirmasi pesanan.
+                  {isEn
+                    ? 'To protect customer privacy, enter the WhatsApp or phone number used during checkout to view full address, payment details, and order confirmation.'
+                    : 'Untuk melindungi privasi alamat pelanggan, masukkan nomor WhatsApp/HP penerima yang digunakan saat checkout untuk melihat alamat lengkap, instruksi pembayaran, dan konfirmasi pesanan.'}
                 </p>
               </div>
               {verifyForm.errors.phone && (
@@ -156,11 +177,13 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
                   onChange={(e) => verifyForm.setData('phone', e.target.value)}
                   placeholder="08xxxxxxxxxx"
                   required
-                  aria-label="Nomor telepon penerima"
+                  aria-label={isEn ? 'Recipient phone number' : 'Nomor telepon penerima'}
                   style={{ flex: '1 1 220px' }}
                 />
                 <button type="submit" className="button" disabled={verifyForm.processing}>
-                  {verifyForm.processing ? 'Memverifikasi…' : 'Verifikasi Pesanan'}
+                  {verifyForm.processing
+                    ? (isEn ? 'Verifying…' : 'Memverifikasi…')
+                    : (isEn ? 'Verify Order' : 'Verifikasi Pesanan')}
                 </button>
               </div>
             </form>
@@ -194,6 +217,7 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
                 method={order.payment_method}
                 paymentInfo={paymentInfo}
                 amount={order.grand_total}
+                lang={lang}
               />
             </div>
           )}
@@ -202,9 +226,11 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
           {canConfirmComplete && (
             <div className="order-confirm-card">
               <div>
-                <strong>Sudah menerima paket Batik Daffa Anda?</strong>
+                <strong>{isEn ? 'Have you received your Batik Daffa parcel?' : 'Sudah menerima paket Batik Daffa Anda?'}</strong>
                 <p className="muted-text">
-                  Klik konfirmasi selesai setelah pesanan diterima dengan baik untuk memberikan bintang dan ulasan.
+                  {isEn
+                    ? 'Confirm order completion once your parcel arrives safely to leave a star rating and review.'
+                    : 'Klik konfirmasi selesai setelah pesanan diterima dengan baik untuk memberikan bintang dan ulasan.'}
                 </p>
               </div>
               <button
@@ -214,7 +240,9 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
                 disabled={completing}
                 aria-busy={completing}
               >
-                {completing ? 'Memproses…' : 'Konfirmasi Pesanan Selesai'}
+                {completing
+                  ? (isEn ? 'Processing…' : 'Memproses…')
+                  : (isEn ? 'Confirm Order Received' : 'Konfirmasi Pesanan Selesai')}
               </button>
             </div>
           )}
@@ -225,15 +253,15 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
               {existingReview ? (
                 <div className="review-saved">
                   <div className="review-saved-head">
-                    <strong>Ulasan Anda</strong>
-                    <div className="stars-static" aria-label={`Rating ${existingReview.rating} dari 5 bintang`}>
+                    <strong>{isEn ? 'Your Review' : 'Ulasan Anda'}</strong>
+                    <div className="stars-static" aria-label={isEn ? `Rated ${existingReview.rating} out of 5 stars` : `Rating ${existingReview.rating} dari 5 bintang`}>
                       {[1, 2, 3, 4, 5].map((n) => (
                         <span key={n} className={n <= existingReview.rating ? 'star-on' : 'star-off'}>
                           <IconStar filled={n <= existingReview.rating} />
                         </span>
                       ))}
                       <span className="review-rating-text">
-                        {existingReview.rating}/5 · {RATING_LABELS[existingReview.rating]}
+                        {existingReview.rating}/5 · {ratingLabels[existingReview.rating]}
                       </span>
                     </div>
                   </div>
@@ -244,8 +272,12 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
               ) : (
                 <form className="review-form" onSubmit={submitReview}>
                   <div>
-                    <h3>Beri Bintang dan Ulasan</h3>
-                    <p className="muted-text">Bagikan pengalaman Anda mengenai kualitas kain, motif, dan layanan Batik Daffa.</p>
+                    <h3>{isEn ? 'Leave a Star Rating & Review' : 'Beri Bintang dan Ulasan'}</h3>
+                    <p className="muted-text">
+                      {isEn
+                        ? 'Share your experience with the fabric quality, motifs, and Batik Daffa service.'
+                        : 'Bagikan pengalaman Anda mengenai kualitas kain, motif, dan layanan Batik Daffa.'}
+                    </p>
                   </div>
 
                   {reviewForm.errors.rating && (
@@ -253,7 +285,7 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
                   )}
 
                   <div className="star-picker-row">
-                    <div className="star-picker" role="radiogroup" aria-label="Pilih rating bintang 1 sampai 5">
+                    <div className="star-picker" role="radiogroup" aria-label={isEn ? 'Choose a star rating from 1 to 5' : 'Pilih rating bintang 1 sampai 5'}>
                       {[1, 2, 3, 4, 5].map((n) => {
                         const active = n <= (hoverStar || reviewForm.data.rating)
                         return (
@@ -262,7 +294,7 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
                             type="button"
                             role="radio"
                             aria-checked={reviewForm.data.rating === n}
-                            aria-label={`${n} bintang (${RATING_LABELS[n]})`}
+                            aria-label={`${n} ${isEn ? 'stars' : 'bintang'} (${ratingLabels[n]})`}
                             className={`star-btn${active ? ' active' : ''}`}
                             onMouseEnter={() => setHoverStar(n)}
                             onMouseLeave={() => setHoverStar(0)}
@@ -274,17 +306,21 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
                       })}
                     </div>
                     <span className="review-rating-text">
-                      {reviewForm.data.rating}/5 · {RATING_LABELS[reviewForm.data.rating]}
+                      {reviewForm.data.rating}/5 · {ratingLabels[reviewForm.data.rating]}
                     </span>
                   </div>
 
                   <label className="review-textarea-label">
-                    <span>Ulasan (opsional)</span>
+                    <span>{isEn ? 'Review (optional)' : 'Ulasan (opsional)'}</span>
                     <textarea
                       rows="3"
                       value={reviewForm.data.comment}
                       onChange={(e) => reviewForm.setData('comment', e.target.value)}
-                      placeholder="Ceritakan kualitas bahan, motif batik, jahitan, atau pengiriman…"
+                      placeholder={
+                        isEn
+                          ? 'Tell us about the fabric quality, batik motif, tailoring, or delivery…'
+                          : 'Ceritakan kualitas bahan, motif batik, jahitan, atau pengiriman…'
+                      }
                       maxLength={1000}
                     />
                   </label>
@@ -296,7 +332,9 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
                       disabled={reviewForm.processing}
                       aria-busy={reviewForm.processing}
                     >
-                      {reviewForm.processing ? 'Mengirim…' : 'Kirim Bintang dan Ulasan'}
+                      {reviewForm.processing
+                        ? (isEn ? 'Submitting…' : 'Mengirim…')
+                        : (isEn ? 'Submit Rating & Review' : 'Kirim Bintang dan Ulasan')}
                     </button>
                   </div>
                 </form>
@@ -311,9 +349,11 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
 
           <div className="order-help-box">
             <div>
-              <strong>Butuh bantuan terkait pesanan ini?</strong>
+              <strong>{isEn ? 'Need help with this order?' : 'Butuh bantuan terkait pesanan ini?'}</strong>
               <p className="muted-text">
-                Anda tidak perlu mengirim konfirmasi manual karena admin Batik Daffa akan memverifikasi pesanan Anda. Jika ada kendala atau pertanyaan, silakan hubungi kami.
+                {isEn
+                  ? 'No manual confirmation is needed because the Batik Daffa admin team will verify your order directly. Contact us if you have any questions.'
+                  : 'Anda tidak perlu mengirim konfirmasi manual karena admin Batik Daffa akan memverifikasi pesanan Anda. Jika ada kendala atau pertanyaan, silakan hubungi kami.'}
               </p>
             </div>
             <a className="button ghost" href={waLink(helpMessage, storeWhatsapp)} target="_blank" rel="noreferrer">

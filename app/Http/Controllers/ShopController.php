@@ -92,10 +92,10 @@ class ShopController extends Controller
 
         $featuredBanner = [
             'label' => SiteSetting::getValue('featured_label', 'Koleksi Pilihan'),
-            'title' => SiteSetting::getValue('featured_title', 'Harmoni Sogan & Mega Mendung'),
+            'title' => SiteSetting::getValue('featured_title', 'Harmoni Mega Mendung dan Singaan'),
             'description' => SiteSetting::getValue(
                 'featured_description',
-                'Perpaduan motif pesisir Cirebon dan nuansa sogan hangat dalam kain lembaran, kemeja, serta selendang untuk beragam momen.'
+                'Perpaduan corak pesisiran khas Cirebon pada bahan Viscose, Doby, Katun, dan ATBM untuk beragam momen.'
             ),
             'ctaLabel' => SiteSetting::getValue('featured_cta_label', 'Lihat Koleksi Mega Mendung'),
             'ctaHref' => $this->sanitizeSafeHref(

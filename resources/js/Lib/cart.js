@@ -43,11 +43,19 @@ export function addToCart(id, qty = 1, size = '', product = null) {
 
   writeCart(next)
   if (product?.nama) {
-    notifyToast(`${product.nama}${size ? ` (${size})` : ''} ditambahkan ke keranjang.`, {
-      label: 'Lihat Keranjang',
-      href: '/keranjang',
-      openDrawer: true,
-    })
+    let lang = 'id'
+    try { lang = localStorage.getItem('batik_lang') || 'id' } catch { /* ignore */ }
+    const isEn = lang === 'en'
+    notifyToast(
+      isEn
+        ? `${product.nama}${size ? ` (${size})` : ''} added to your cart.`
+        : `${product.nama}${size ? ` (${size})` : ''} ditambahkan ke keranjang.`,
+      {
+        label: isEn ? 'View Cart' : 'Lihat Keranjang',
+        href: '/keranjang',
+        openDrawer: true,
+      }
+    )
   }
   return next
 }

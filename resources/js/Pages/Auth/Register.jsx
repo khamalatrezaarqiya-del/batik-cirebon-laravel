@@ -51,9 +51,13 @@ export default function Register() {
       <div className="section">
         <form className="form auth-form" onSubmit={submit}>
           <div>
-            <span className="auth-kicker">Keanggotaan Batik Daffa</span>
+            <span className="auth-kicker">{lang === 'en' ? 'Batik Daffa Membership' : 'Keanggotaan Batik Daffa'}</span>
             <h2>{t('register_title')}</h2>
-            <p className="auth-sub">Daftar gratis untuk menyimpan riwayat belanja dan status pengiriman.</p>
+            <p className="auth-sub">
+              {lang === 'en'
+                ? 'Create a free account to save your order history and track deliveries.'
+                : 'Daftar gratis untuk menyimpan riwayat belanja dan status pengiriman.'}
+            </p>
           </div>
 
           {firstError && <p className="error" role="alert">{firstError}</p>}
@@ -67,7 +71,7 @@ export default function Register() {
               autoComplete="name"
               autoFocus
               required
-              placeholder="Nama lengkap Anda"
+              placeholder={lang === 'en' ? 'Your full name' : 'Nama lengkap Anda'}
               aria-invalid={Boolean(errors.name)}
               onChange={(e) => setData('name', e.target.value)}
             />
@@ -82,7 +86,7 @@ export default function Register() {
               value={data.email}
               autoComplete="username"
               required
-              placeholder="nama@email.com"
+              placeholder={lang === 'en' ? 'name@email.com' : 'nama@email.com'}
               aria-invalid={Boolean(errors.email)}
               onChange={(e) => setData('email', e.target.value)}
             />
@@ -112,11 +116,11 @@ export default function Register() {
                 <IconEye open={showPw} />
               </button>
             </div>
-            <span className="field-hint">Minimal 8 karakter.</span>
+            <span className="field-hint">{lang === 'en' ? 'At least 8 characters.' : 'Minimal 8 karakter.'}</span>
           </label>
 
           <label className="auth-label">
-            <span>Konfirmasi Kata Sandi</span>
+            <span>{lang === 'en' ? 'Confirm Password' : 'Konfirmasi Kata Sandi'}</span>
             <div className="password-wrap">
               <input
                 id="password_confirmation"
@@ -142,7 +146,7 @@ export default function Register() {
           </label>
 
           <button className="button button-lg" type="submit" disabled={processing} aria-busy={processing}>
-            {processing ? 'Mendaftarkan…' : t('register')}
+            {processing ? (lang === 'en' ? 'Creating account…' : 'Mendaftarkan…') : t('register')}
           </button>
 
           <p className="form-switch">

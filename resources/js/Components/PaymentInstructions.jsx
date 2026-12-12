@@ -14,8 +14,9 @@ const IconCheck = () => (
   </svg>
 )
 
-export default function PaymentInstructions({ method, paymentInfo, amount = 0 }) {
+export default function PaymentInstructions({ method, paymentInfo, amount = 0, lang = 'id' }) {
   const [copied, setCopied] = useState(false)
+  const isEn = lang === 'en'
 
   if (!paymentInfo) return null
 
@@ -34,20 +35,29 @@ export default function PaymentInstructions({ method, paymentInfo, amount = 0 })
     const bank = paymentInfo.bank || {}
     const isDp = method === 'dp50'
     const dpAmount = Math.ceil(amount / 2)
-    const noteText = isDp ? (paymentInfo.dp50?.note || bank.note) : bank.note
+    const rawNote = isDp ? (paymentInfo.dp50?.note || bank.note) : bank.note
+    const noteText = isEn
+      ? isDp
+        ? 'For large, uniform, or custom orders. Transfer the 50% deposit upfront; remaining balance is settled prior to shipping.'
+        : 'Transfer via mobile banking matching your order total. Our admin team will verify your transfer and reach out with shipping details.'
+      : rawNote
 
     return (
-      <div className="pay-detail-card" role="region" aria-label={isDp ? 'Detail Pembayaran DP 50%' : 'Detail Transfer Bank'}>
+      <div className="pay-detail-card" role="region" aria-label={isEn ? (isDp ? '50% Down Payment Details' : 'Bank Transfer Details') : (isDp ? 'Detail Pembayaran DP 50%' : 'Detail Transfer Bank')}>
         <div className="pay-detail-head">
-          <span className="pay-detail-badge">{isDp ? 'DP 50% · Transfer Bank' : 'Transfer Bank'}</span>
+          <span className="pay-detail-badge">
+            {isEn
+              ? isDp ? '50% Deposit · Bank Transfer' : 'Bank Transfer'
+              : isDp ? 'DP 50% · Transfer Bank' : 'Transfer Bank'}
+          </span>
           <strong>{bank.name}</strong>
         </div>
 
         <div className="pay-account-box">
           <div>
-            <span className="pay-field-label">Nomor Rekening</span>
+            <span className="pay-field-label">{isEn ? 'Account Number' : 'Nomor Rekening'}</span>
             <strong className="pay-account-number">{bank.account}</strong>
-            <span className="pay-field-sub">a.n. {bank.holder}</span>
+            <span className="pay-field-sub">{isEn ? 'Account Holder:' : 'a.n.'} {bank.holder}</span>
           </div>
           <button
             type="button"
@@ -55,7 +65,7 @@ export default function PaymentInstructions({ method, paymentInfo, amount = 0 })
             onClick={() => copyAccount(bank.account)}
           >
             {copied ? <IconCheck /> : <IconCopy />}
-            <span>{copied ? 'Tersalin' : 'Salin'}</span>
+            <span>{copied ? (isEn ? 'Copied' : 'Tersalin') : (isEn ? 'Copy' : 'Salin')}</span>
           </button>
         </div>
 
@@ -63,17 +73,17 @@ export default function PaymentInstructions({ method, paymentInfo, amount = 0 })
           isDp ? (
             <>
               <div className="pay-amount-row">
-                <span>Total Pesanan</span>
+                <span>{isEn ? 'Order Total' : 'Total Pesanan'}</span>
                 <strong>{formatRupiah(amount)}</strong>
               </div>
               <div className="pay-amount-row">
-                <span>Nominal DP 50% (Bayar Awal)</span>
+                <span>{isEn ? '50% Deposit Amount (Upfront)' : 'Nominal DP 50% (Bayar Awal)'}</span>
                 <strong>{formatRupiah(dpAmount)}</strong>
               </div>
             </>
           ) : (
             <div className="pay-amount-row">
-              <span>Nominal Pembayaran</span>
+              <span>{isEn ? 'Amount Due' : 'Nominal Pembayaran'}</span>
               <strong>{formatRupiah(amount)}</strong>
             </div>
           )
@@ -87,7 +97,7 @@ export default function PaymentInstructions({ method, paymentInfo, amount = 0 })
   if (method === 'ewallet') {
     const qris = paymentInfo.qris || {}
     return (
-      <div className="pay-detail-card" role="region" aria-label="Detail Pembayaran QRIS">
+      <div className="pay-detail-card" role="region" aria-label={isEn ? 'QRIS Payment Details' : 'Detail Pembayaran QRIS'}>
         <div className="pay-detail-head">
           <span className="pay-detail-badge">QRIS / E-Wallet</span>
           <strong>{qris.merchant}</strong>
@@ -100,13 +110,17 @@ export default function PaymentInstructions({ method, paymentInfo, amount = 0 })
           <div className="pay-qris-meta">
             {amount > 0 && (
               <div className="pay-amount-row">
-                <span>Nominal Pembayaran</span>
+                <span>{isEn ? 'Amount Due' : 'Nominal Pembayaran'}</span>
                 <strong>{formatRupiah(amount)}</strong>
               </div>
             )}
-            <p className="pay-detail-note">{qris.info}</p>
             <p className="pay-detail-note">
-              Setelah pembayaran berhasil, pesanan Anda akan diverifikasi langsung oleh admin Batik Daffa.
+              {isEn ? 'Scan QRIS via GoPay, OVO, DANA, ShopeePay, or mobile banking.' : qris.info}
+            </p>
+            <p className="pay-detail-note">
+              {isEn
+                ? 'Once paid, your order will be verified directly by the Batik Daffa admin team.'
+                : 'Setelah pembayaran berhasil, pesanan Anda akan diverifikasi langsung oleh admin Batik Daffa.'}
             </p>
           </div>
         </div>
@@ -117,17 +131,21 @@ export default function PaymentInstructions({ method, paymentInfo, amount = 0 })
   if (method === 'cod') {
     const cod = paymentInfo.cod || {}
     return (
-      <div className="pay-detail-card" role="region" aria-label="Detail COD">
+      <div className="pay-detail-card" role="region" aria-label={isEn ? 'COD Details' : 'Detail COD'}>
         <div className="pay-detail-head">
-          <span className="pay-detail-badge">COD (Bayar di Tempat)</span>
+          <span className="pay-detail-badge">{isEn ? 'Cash on Delivery (COD)' : 'COD (Bayar di Tempat)'}</span>
         </div>
         {amount > 0 && (
           <div className="pay-amount-row">
-            <span>Estimasi Pembayaran di Tempat</span>
+            <span>{isEn ? 'Estimated Cash Due on Delivery' : 'Estimasi Pembayaran di Tempat'}</span>
             <strong>{formatRupiah(amount)}</strong>
           </div>
         )}
-        <p className="pay-detail-note">{cod.note}</p>
+        <p className="pay-detail-note">
+          {isEn
+            ? 'Pay cash directly to the courier upon delivery. Our admin team will confirm with you before dispatch.'
+            : cod.note}
+        </p>
       </div>
     )
   }

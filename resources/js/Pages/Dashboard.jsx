@@ -32,9 +32,11 @@ export default function Dashboard({ orders = [] }) {
 
             <div className="account-actions">
               {user?.is_admin && (
-                <a className="button" href="/admin">Buka Panel Admin</a>
+                <a className="button" href="/admin">{lang === 'en' ? 'Open Admin Panel' : 'Buka Panel Admin'}</a>
               )}
-              <Link className="button ghost" href="/profile">Ubah Profil & Sandi</Link>
+              <Link className="button ghost" href="/profile">
+                {lang === 'en' ? 'Edit Profile & Password' : 'Ubah Profil dan Sandi'}
+              </Link>
               <button type="button" className="button ghost" onClick={logout}>{t('logout')}</button>
             </div>
           </div>
@@ -49,7 +51,9 @@ export default function Dashboard({ orders = [] }) {
                   <Link key={o.id} href={`/pesanan/${o.order_code}`} className="account-order-row">
                     <div>
                       <strong>{o.order_code}</strong>
-                      <span className="muted-text">{new Date(o.created_at).toLocaleDateString('id-ID')}</span>
+                      <span className="muted-text">
+                        {new Date(o.created_at).toLocaleDateString(lang === 'en' ? 'en-US' : 'id-ID')}
+                      </span>
                     </div>
                     <div className="account-order-right">
                       <span className={`status status-${o.status}`}>{t('status_' + o.status)}</span>

@@ -18,8 +18,9 @@ const IconBag = () => (
   </svg>
 )
 
-export default function CartDrawer({ open, onClose, cart = [], t }) {
+export default function CartDrawer({ open, onClose, cart = [], t, lang = 'id' }) {
   const closeRef = useRef(null)
+  const isEn = lang === 'en'
 
   useEffect(() => {
     if (!open) return
@@ -63,7 +64,7 @@ export default function CartDrawer({ open, onClose, cart = [], t }) {
             type="button"
             className="drawer-close"
             onClick={onClose}
-            aria-label="Tutup keranjang"
+            aria-label={isEn ? 'Close cart' : 'Tutup keranjang'}
           >
             <IconClose />
           </button>
@@ -98,7 +99,7 @@ export default function CartDrawer({ open, onClose, cart = [], t }) {
                             {meta.nama}
                           </Link>
                         ) : (
-                          <span className="drawer-name">Produk #{item.id}</span>
+                          <span className="drawer-name">{isEn ? `Product #${item.id}` : `Produk #${item.id}`}</span>
                         )}
                         <button
                           type="button"
@@ -142,7 +143,7 @@ export default function CartDrawer({ open, onClose, cart = [], t }) {
                 {t('checkout')}
               </Link>
               <Link className="button ghost" href="/keranjang" onClick={onClose}>
-                Buka Halaman Keranjang
+                {isEn ? 'Open Cart Page' : 'Buka Halaman Keranjang'}
               </Link>
             </div>
           </div>

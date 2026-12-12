@@ -23,22 +23,22 @@ const MOTIF_NAMES = {
 }
 
 const BAHAN_NAMES = {
-  viscose: 'Viscose',
-  doby: 'Doby',
-  atbm: 'ATBM (Alat Tenun Bukan Mesin)',
-  katun: 'Katun',
+  viscose: { id: 'Viscose', en: 'Viscose' },
+  doby: { id: 'Doby', en: 'Doby' },
+  atbm: { id: 'ATBM (Alat Tenun Bukan Mesin)', en: 'ATBM (Handloom Woven)' },
+  katun: { id: 'Katun', en: 'Cotton' },
 }
 
 const TEKNIK_NAMES = {
-  tulis: 'Batik Tulis Murni',
-  cap: 'Batik Cap',
-  kombinasi: 'Kombinasi Cap & Tulis',
+  tulis: { id: 'Batik Tulis Murni', en: 'Pure Hand-Drawn Batik' },
+  cap: { id: 'Batik Cap', en: 'Stamped Batik' },
+  kombinasi: { id: 'Kombinasi Cap & Tulis', en: 'Stamped & Hand-Drawn Combination' },
 }
 
 const GENDER_NAMES = {
-  pria: 'Pria',
-  wanita: 'Wanita',
-  unisex: 'Unisex / Kain',
+  pria: { id: 'Pria', en: 'Men' },
+  wanita: { id: 'Wanita', en: 'Women' },
+  unisex: { id: 'Unisex / Kain', en: 'Unisex / Fabrics' },
 }
 
 export default function ProductDetail({ product, related = [], reviews = [] }) {
@@ -65,10 +65,15 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
   const availableStock = typeof product.stok === 'number' ? product.stok : MAX_QTY
   const maxAllowed = Math.max(1, Math.min(MAX_QTY, availableStock))
   const isOutOfStock = availableStock <= 0
+  const isEn = lang === 'en'
+  const categoryLabel =
+    isEn && ['kain', 'pakaian', 'aksesoris'].includes(product.kategori)
+      ? t(product.kategori)
+      : product.kategori_nama
   const motifLabel = MOTIF_NAMES[product.motif] || product.motif
-  const bahanLabel = BAHAN_NAMES[product.bahan] || null
-  const teknikLabel = TEKNIK_NAMES[product.teknik] || null
-  const genderLabel = GENDER_NAMES[product.gender] || null
+  const bahanLabel = BAHAN_NAMES[product.bahan]?.[lang] || null
+  const teknikLabel = TEKNIK_NAMES[product.teknik]?.[lang] || null
+  const genderLabel = GENDER_NAMES[product.gender]?.[lang] || null
 
   const handleAdd = (goCheckout = false) => {
     if (isOutOfStock) return
@@ -101,7 +106,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
           <span aria-hidden="true">/</span>
           <Link href="/katalog">{t('nav_catalog')}</Link>
           <span aria-hidden="true">/</span>
-          <Link href={`/katalog?cat=${product.kategori}`}>{product.kategori_nama}</Link>
+          <Link href={`/katalog?cat=${product.kategori}`}>{categoryLabel}</Link>
           <span aria-hidden="true">/</span>
           <span className="crumb-current" aria-current="page">{product.nama}</span>
         </nav>
@@ -113,7 +118,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
 
           <div className="detail-info">
             <p className="detail-category">
-              {product.kategori_nama}
+              {categoryLabel}
               {genderLabel && hasSizes ? ` · ${genderLabel}` : ''}
             </p>
             <h1>{product.nama}</h1>
@@ -123,7 +128,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
               <p className="product-rating-summary">
                 <span className="star-inline" aria-hidden="true">★</span>
                 <strong>{product.rating_avg}</strong>
-                <span>({product.reviews_count} ulasan pembeli)</span>
+                <span>({product.reviews_count} {isEn ? 'customer reviews' : 'ulasan pembeli'})</span>
               </p>
             )}
 
@@ -199,47 +204,61 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
               </button>
               {!isOutOfStock && (
                 <button type="button" className="button ghost button-lg" onClick={() => handleAdd(true)}>
-                  Beli Sekarang
+                  {isEn ? 'Buy Now' : 'Beli Sekarang'}
                 </button>
               )}
             </div>
 
             <p className="detail-wa-row">
               <a className="text-link" href={askOnWa()} target="_blank" rel="noreferrer">
-                Tanyakan produk atau harga grosir (&gt;10 pcs) via WhatsApp
+                {isEn
+                  ? 'Ask about this product or wholesale pricing (>10 pcs) on WhatsApp'
+                  : 'Tanyakan produk atau harga grosir (>10 pcs) via WhatsApp'}
               </a>
             </p>
 
             <dl className="detail-specs">
-              <div className="spec-row"><dt>Kategori</dt><dd>{product.kategori_nama}</dd></div>
+              <div className="spec-row"><dt>{isEn ? 'Category' : 'Kategori'}</dt><dd>{categoryLabel}</dd></div>
               <div className="spec-row"><dt>Motif</dt><dd>{motifLabel}</dd></div>
-              {bahanLabel && <div className="spec-row"><dt>Jenis Bahan</dt><dd>{bahanLabel}</dd></div>}
-              {teknikLabel && <div className="spec-row"><dt>Teknik Produksi</dt><dd>{teknikLabel}</dd></div>}
-              {genderLabel && <div className="spec-row"><dt>Model</dt><dd>{genderLabel}</dd></div>}
+              {bahanLabel && <div className="spec-row"><dt>{isEn ? 'Fabric Material' : 'Jenis Bahan'}</dt><dd>{bahanLabel}</dd></div>}
+              {teknikLabel && <div className="spec-row"><dt>{isEn ? 'Technique' : 'Teknik Produksi'}</dt><dd>{teknikLabel}</dd></div>}
+              {genderLabel && <div className="spec-row"><dt>{isEn ? 'Gender / Fit' : 'Model'}</dt><dd>{genderLabel}</dd></div>}
               <div className="spec-row"><dt>Workshop</dt><dd>{t('detail_made')}</dd></div>
-              <div className="spec-row"><dt>Pengiriman</dt><dd>JNE, J&amp;T, Tiki (Kargo untuk grosir)</dd></div>
-              <div className="spec-row"><dt>Garansi</dt><dd>Tukar ukuran &amp; garansi cacat produksi</dd></div>
+              <div className="spec-row">
+                <dt>{isEn ? 'Shipping' : 'Pengiriman'}</dt>
+                <dd>{isEn ? 'JNE, J&T, Tiki (Cargo available for wholesale)' : 'JNE, J&T, Tiki (Kargo untuk grosir)'}</dd>
+              </div>
+              <div className="spec-row">
+                <dt>{isEn ? 'Warranty' : 'Garansi'}</dt>
+                <dd>{isEn ? 'Size exchange & production defect warranty' : 'Tukar ukuran dan garansi cacat produksi'}</dd>
+              </div>
             </dl>
           </div>
         </div>
 
         {reviews.length > 0 && (
           <section className="reviews-section">
-            <SectionTitle subtitle={`Rata-rata ${product.rating_avg} dari 5 bintang (${product.reviews_count} ulasan terverifikasi).`}>
-              Ulasan Pembeli
+            <SectionTitle
+              subtitle={
+                isEn
+                  ? `Average ${product.rating_avg} out of 5 stars (${product.reviews_count} verified reviews).`
+                  : `Rata-rata ${product.rating_avg} dari 5 bintang (${product.reviews_count} ulasan terverifikasi).`
+              }
+            >
+              {isEn ? 'Customer Reviews' : 'Ulasan Pembeli'}
             </SectionTitle>
             <div className="reviews-grid">
               {reviews.map((rev) => (
                 <article key={rev.id} className="review-card">
                   <div className="review-card-head">
                     <strong>{rev.reviewer_name}</strong>
-                    <span className="review-card-stars" aria-label={`${rev.rating} dari 5 bintang`}>
+                    <span className="review-card-stars" aria-label={isEn ? `${rev.rating} out of 5 stars` : `${rev.rating} dari 5 bintang`}>
                       {'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}
                     </span>
                   </div>
                   {rev.comment && <p className="review-card-body">{rev.comment}</p>}
                   <span className="review-card-date">
-                    {new Date(rev.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    {new Date(rev.created_at).toLocaleDateString(isEn ? 'en-US' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </span>
                 </article>
               ))}
@@ -250,7 +269,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
         {related.length > 0 && (
           <section className="detail-related">
             <SectionTitle action={<Link className="text-link" href={`/katalog?cat=${product.kategori}`}>{t('see_all')}</Link>}>
-              {product.kategori_nama} Lainnya
+              {isEn ? `More ${categoryLabel}` : `${categoryLabel} Lainnya`}
             </SectionTitle>
             <div className="grid">
               {related.map((p, idx) => (
@@ -266,6 +285,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
         onClose={() => setSizeModalOpen(false)}
         productName={product.nama}
         defaultTab={product.gender === 'wanita' ? 'wanita' : 'pria'}
+        lang={lang}
       />
     </ShopLayout>
   )
