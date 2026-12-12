@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PersistentMedia;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -58,14 +59,22 @@ class Product extends Model
     protected static function booted(): void
     {
         static::saving(function (Product $product) {
-            if (blank($product->slug)) {
-                $product->slug = static::uniqueSlug($product->nama, $product->id);
+            if (blank($product->slug) || preg_match('/\s/', (string) $product->slug)) {
+                $source = filled($product->slug) ? (string) $product->slug : (string) $product->nama;
+                $product->slug = static::uniqueSlug($source, $product->id);
             }
             if (blank($product->c1)) {
                 $product->c1 = '#6b3d1f';
             }
             if (blank($product->c2)) {
                 $product->c2 = '#e6b871';
+            }
+        });
+
+        static::saved(function (Product $product) {
+            PersistentMedia::remember($product->foto);
+            foreach ($product->normalizedVariants() as $v) {
+                PersistentMedia::remember($v['foto'] ?? null);
             }
         });
     }

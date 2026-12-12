@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+
 // Placeholder gambar produk: motif batik digambar langsung sebagai SVG inline.
 // Tidak pakai data-URI, jadi tidak bisa "hilang" karena encoding.
 // Kalau produk sudah punya foto asli, pakai komponen ProductImage di bawah.
@@ -99,9 +101,27 @@ function resolvePhotoSrc(foto) {
   return `/storage/${foto}`
 }
 
-// Produk dengan foto asli → <img>, produk tanpa foto → motif.
-export function ProductImage({ product, className = '' }) {
+// Produk dengan foto asli → <img> (fallback ke motif bila gagal dimuat), produk tanpa foto → motif.
+export function ProductImage({ product, className = '', eager = false }) {
   const src = resolvePhotoSrc(product?.foto)
-  if (src) return <img className={className} src={src} alt={product.nama} loading="lazy" />
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    setFailed(false)
+  }, [src])
+
+  if (src && !failed) {
+    return (
+      <img
+        className={className}
+        src={src}
+        alt={product?.nama || 'Batik Daffa'}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        onError={() => setFailed(true)}
+      />
+    )
+  }
+
   return <Motif motif={product?.motif} base={product?.c1} accent={product?.c2} className={className} />
 }

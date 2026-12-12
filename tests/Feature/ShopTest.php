@@ -639,4 +639,41 @@ class ShopTest extends TestCase
         $this->assertCount(2, $order->items);
         $this->assertSame(1_200_000, $order->grand_total);
     }
+
+    public function test_uploaded_photos_survive_ephemeral_disk_wipe_via_persistent_media_table(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $fakeImg = \Illuminate\Http\UploadedFile::fake()->image('sarimbit.jpg', 400, 500);
+        $stored = $fakeImg->store('products/variants', 'public');
+        $originalBytes = \Illuminate\Support\Facades\Storage::disk('public')->get($stored);
+
+        $cat = Category::firstOrCreate(['slug' => 'kain'], ['nama' => 'Kain']);
+        $product = Product::create([
+            'category_id' => $cat->id,
+            'nama' => 'SARIMBIT 2',
+            'slug' => 'sarimbit 2',
+            'harga' => 650_000,
+            'stok' => 5,
+            'foto' => $stored,
+            'variants' => [
+                ['name' => 'Motif 1', 'tipe' => 'Sarung, Selendang & Pola Kemeja', 'foto' => $stored],
+            ],
+            'is_active' => true,
+        ]);
+
+        // Slug berspasi otomatis dibersihkan dan foto dicadangkan ke media_files
+        $this->assertSame('sarimbit-2', $product->slug);
+        $this->assertDatabaseHas('media_files', ['path' => $stored]);
+
+        // Simulasikan redeploy Laravel Cloud yang menghapus seluruh isi disk lokal ephemeral
+        \Illuminate\Support\Facades\Storage::disk('public')->delete($stored);
+        $this->assertFalse(\Illuminate\Support\Facades\Storage::disk('public')->exists($stored));
+
+        // Permintaan /storage/{path} tetap mengembalikan 200 dengan byte gambar asli dan memulihkan cache disk
+        $response = $this->get('/storage/'.$stored);
+        $response->assertStatus(200);
+        $this->assertSame($originalBytes, $response->getContent());
+        $this->assertTrue(\Illuminate\Support\Facades\Storage::disk('public')->exists($stored));
+    }
 }

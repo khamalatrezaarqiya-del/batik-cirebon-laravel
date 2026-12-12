@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PersistentMedia;
 use DomainException;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -126,6 +127,10 @@ class Order extends Model
         static::saved(function (Order $order) {
             if ($order->wasChanged('status') && $order->status === 'batal' && $order->stock_restored_at === null) {
                 $order->restoreStockAtomically();
+            }
+
+            if (filled($order->payment_proof)) {
+                PersistentMedia::remember($order->payment_proof);
             }
         });
     }

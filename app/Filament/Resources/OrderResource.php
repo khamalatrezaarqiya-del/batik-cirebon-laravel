@@ -410,8 +410,11 @@ class OrderResource extends Resource
                             'payment_submitted_at' => null,
                         ]);
 
-                        if (filled($oldProof) && Storage::disk('public')->exists($oldProof)) {
-                            Storage::disk('public')->delete($oldProof);
+                        if (filled($oldProof)) {
+                            if (Storage::disk('public')->exists($oldProof)) {
+                                Storage::disk('public')->delete($oldProof);
+                            }
+                            \App\Support\PersistentMedia::forget($oldProof);
                         }
 
                         Notification::make()

@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Review;
 use App\Models\SiteSetting;
+use App\Support\PersistentMedia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -553,8 +554,11 @@ class ShopController extends Controller
             'payment_status' => 'submitted',
         ]);
 
-        if (filled($previousProof) && $previousProof !== $storedPath && Storage::disk('public')->exists($previousProof)) {
-            Storage::disk('public')->delete($previousProof);
+        if (filled($previousProof) && $previousProof !== $storedPath) {
+            if (Storage::disk('public')->exists($previousProof)) {
+                Storage::disk('public')->delete($previousProof);
+            }
+            PersistentMedia::forget($previousProof);
         }
 
         return redirect()
@@ -751,6 +755,16 @@ class ShopController extends Controller
 
         $disk = Storage::disk('public');
         if (! $disk->exists($clean)) {
+            $restored = PersistentMedia::fetchAndRestore($clean);
+            if ($restored !== null) {
+                return response($restored['bytes'], 200, [
+                    'Content-Type' => $restored['mime'],
+                    'Cache-Control' => 'public, max-age=86400',
+                    'X-Content-Type-Options' => 'nosniff',
+                    'Content-Security-Policy' => "default-src 'none'; sandbox",
+                ]);
+            }
+
             abort(404);
         }
 

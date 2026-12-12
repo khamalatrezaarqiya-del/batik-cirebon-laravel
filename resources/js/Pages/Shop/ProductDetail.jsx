@@ -236,7 +236,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
 
         <div className="detail">
           <div className="detail-media">
-            <ProductImage product={displayProduct} />
+            <ProductImage product={displayProduct} eager />
             {visibleVariants.length > 1 && (
               <div className="detail-media-nav">
                 <button

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PersistentMedia;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -23,6 +24,13 @@ class HeroSlide extends Model
         'sort_order' => 'integer',
         'is_active' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(function (HeroSlide $slide) {
+            PersistentMedia::remember($slide->image);
+        });
+    }
 
     public function resolvedImageUrl(): string
     {

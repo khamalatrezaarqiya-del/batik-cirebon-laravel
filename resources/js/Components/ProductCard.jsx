@@ -144,7 +144,17 @@ export default function ProductCard({
                     setPickedVariant(true)
                   }}
                 >
-                  {usePhotoThumb && <img src={thumbSrc} alt="" loading="lazy" />}
+                  {usePhotoThumb && (
+                    <img
+                      src={thumbSrc}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none'
+                      }}
+                    />
+                  )}
                 </button>
               )
             })}
