@@ -5,6 +5,7 @@ const TACTILE_SELECTOR = [
   '.variant-chip',
   '.variant-card',
   '.variant-type-tab',
+  '.package-option',
   '.detail-media-btn',
   '.carousel-nav-btn',
   '.hero-arrow',
@@ -19,7 +20,7 @@ const TACTILE_SELECTOR = [
   '.radio-row',
 ].join(', ')
 
-const LIGHT_RIPPLE_SELECTOR = '.button:not(.ghost):not(.custom-wa-btn), .card-add.done, .chip.active, .variant-type-tab.active, .size-tab.active, .page-item.active, .carousel-nav-btn:hover'
+const LIGHT_RIPPLE_SELECTOR = '.button:not(.ghost):not(.custom-wa-btn), .card-add.done, .chip.active, .variant-type-tab.active, .package-option.active, .size-tab.active, .page-item.active, .carousel-nav-btn:hover'
 
 let initialized = false
 

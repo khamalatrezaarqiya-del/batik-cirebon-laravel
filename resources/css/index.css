@@ -2710,13 +2710,61 @@ h1, h2, h3, h4 {
   border-color: var(--ink);
   color: var(--on-ink);
 }
+.package-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: var(--s-2);
+}
+.package-option {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+.package-option:hover {
+  border-color: var(--ink);
+  background: var(--surface-subtle);
+}
+.package-option.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+.package-option-title {
+  font-family: var(--font-heading);
+  font-size: .84rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: inherit;
+}
+.package-option-meta {
+  font-family: var(--font-heading);
+  font-size: .76rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.package-option.active .package-option-meta {
+  color: rgba(255, 255, 255, 0.78);
+}
 .variant-gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: var(--s-2);
-  max-height: 360px;
-  overflow-y: auto;
   padding: 1px;
+}
+.variant-gallery.is-scrollable {
+  max-height: 440px;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #d4d4d1 transparent;
 }
 .variant-card {
   display: flex;
@@ -4311,6 +4359,7 @@ h1, h2, h3, h4 {
 .variant-chip,
 .variant-card,
 .variant-type-tab,
+.package-option,
 .detail-media-btn,
 .carousel-nav-btn,
 .hero-arrow,
@@ -4359,6 +4408,7 @@ h1, h2, h3, h4 {
 .variant-chip:active,
 .variant-card:active,
 .variant-type-tab:active,
+.package-option:active,
 .size-tab:active,
 .filter-opt:active,
 .radio-row:active {
@@ -4900,9 +4950,17 @@ h1, h2, h3, h4 {
     width: 20px;
     height: 20px;
   }
+  .package-picker {
+    grid-template-columns: 1fr;
+  }
+  .package-option {
+    padding: 10px 12px;
+  }
   .variant-gallery {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    max-height: 300px;
+  }
+  .variant-gallery.is-scrollable {
+    max-height: 320px;
   }
   .variant-card-body {
     padding: 6px;

@@ -39,7 +39,7 @@ class QuickAddProductWidget extends Widget implements HasForms
         $this->form->fill([
             'nama' => '',
             'category_id' => $defaultCategoryId,
-            'motif' => 'mega',
+            'motif' => 'lainnya',
             'bahan' => 'katun',
             'teknik' => 'kombinasi',
             'gender' => 'unisex',
@@ -61,27 +61,26 @@ class QuickAddProductWidget extends Widget implements HasForms
             ->schema([
                 Forms\Components\Grid::make([
                     'default' => 1,
-                    'md' => 3,
+                    'md' => 4,
                 ])->schema([
                     Forms\Components\TextInput::make('nama')
                         ->label('Nama Produk')
-                        ->placeholder('Contoh: Kemeja Mega Mendung Sogan')
+                        ->placeholder('Contoh: SARIMBIT atau Kemeja Mega Mendung')
                         ->required()
                         ->maxLength(160)
                         ->columnSpan(['md' => 2]),
 
                     Forms\Components\Select::make('category_id')
-                        ->label('Kategori Katalog Web')
+                        ->label('Kategori')
                         ->options(fn () => Category::orderBy('id')->pluck('nama', 'id'))
                         ->searchable()
                         ->preload()
                         ->native(false)
                         ->required()
-                        ->helperText('Menentukan katalog & menu tujuan di web.')
                         ->createOptionForm([
                             Forms\Components\TextInput::make('nama')
                                 ->label('Nama Kategori Baru')
-                                ->placeholder('Contoh: Batik Couple')
+                                ->placeholder('Contoh: Sarimbit')
                                 ->required()
                                 ->maxLength(80),
                         ])
@@ -101,73 +100,64 @@ class QuickAddProductWidget extends Widget implements HasForms
                         }),
 
                     Forms\Components\TextInput::make('harga')
-                        ->label('Harga Jual (Rp)')
+                        ->label('Harga Dasar (Rp)')
                         ->placeholder('250.000')
                         ->inputMode('numeric')
                         ->prefix('Rp')
                         ->required()
                         ->rules(['regex:/^[\d.,\s]+$/'])
-                        ->dehydrateStateUsing(fn ($state) => (int) preg_replace('/\D/', '', (string) $state))
-                        ->helperText('Boleh ketik 250000 atau 250.000, langsung sinkron ke web.'),
-
-                    Forms\Components\Select::make('motif')
-                        ->label('Motif Batik')
-                        ->options(Product::MOTIF_OPTIONS)
-                        ->native(false)
-                        ->required(),
-
-                    Forms\Components\Select::make('bahan')
-                        ->label('Jenis Bahan')
-                        ->options(Product::BAHAN_OPTIONS)
-                        ->default('katun')
-                        ->native(false)
-                        ->required(),
-
-                    Forms\Components\Select::make('teknik')
-                        ->label('Teknik Produksi')
-                        ->options(Product::TEKNIK_OPTIONS)
-                        ->default('kombinasi')
-                        ->native(false)
-                        ->required(),
-
-                    Forms\Components\Select::make('gender')
-                        ->label('Model / Ukuran')
-                        ->options(Product::GENDER_OPTIONS)
-                        ->default('unisex')
-                        ->native(false),
-
-                    Forms\Components\TextInput::make('stok')
-                        ->label('Stok Tersedia')
-                        ->numeric()
-                        ->minValue(0)
-                        ->default(10)
-                        ->required(),
+                        ->dehydrateStateUsing(fn ($state) => (int) preg_replace('/\D/', '', (string) $state)),
 
                     Forms\Components\FileUpload::make('foto')
-                        ->label('Foto Produk (Opsional)')
+                        ->label('Foto Utama (Opsional)')
                         ->disk('public')
                         ->visibility('public')
                         ->directory('products')
                         ->image()
                         ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                         ->maxSize(2048)
-                        ->imagePreviewHeight('150')
+                        ->imagePreviewHeight('110')
                         ->fetchFileInformation(false)
-                        ->helperText('JPG/PNG/WebP maks. 2 MB. Bila kosong, motif batik otomatis dipakai.')
                         ->columnSpan(['md' => 1]),
 
                     Forms\Components\Textarea::make('deskripsi')
                         ->label('Deskripsi Singkat (Opsional)')
-                        ->placeholder('Bahan katun primis, ukuran kain / jahitan, keterangan perawatan…')
-                        ->rows(3)
+                        ->placeholder('Keterangan singkat bahan, peruntukan kain, atau ukuran…')
+                        ->rows(2)
                         ->columnSpan(['md' => 2]),
 
-                    Forms\Components\Section::make('Tambah Banyak Motif Sekaligus (Opsional: Sarimbit, dll.)')
-                        ->description('Jika produk ini memiliki banyak foto motif/tipe (seperti SARIMBIT), unggah semuanya di sini agar otomatis menjadi pilihan varian dalam 1 katalog.')
+                    Forms\Components\Group::make([
+                        Forms\Components\TextInput::make('stok')
+                            ->label('Stok')
+                            ->numeric()
+                            ->minValue(0)
+                            ->default(10)
+                            ->required(),
+
+                        Forms\Components\Grid::make(2)->schema([
+                            Forms\Components\Toggle::make('is_best_seller')
+                                ->label('Best Seller')
+                                ->default(false),
+
+                            Forms\Components\Toggle::make('is_new')
+                                ->label('Baru')
+                                ->default(true),
+                        ]),
+                    ])->columnSpan(['md' => 1]),
+
+                    Forms\Components\Section::make('Tambah Banyak Motif & Peruntukan Sekaligus (Opsional)')
+                        ->description('Untuk produk bermotif banyak seperti SARIMBIT. Pilih peruntukan lalu tarik semua fotonya.')
+                        ->compact()
                         ->collapsed()
                         ->schema([
+                            Forms\Components\TextInput::make('bulk_variant_tipe')
+                                ->label('Peruntukan / Paket Kain')
+                                ->placeholder('Contoh: Sarung, Selendang & Pola Kemeja')
+                                ->datalist(Product::VARIANT_TIPE_SUGGESTIONS)
+                                ->maxLength(60),
+
                             Forms\Components\FileUpload::make('bulk_variant_photos')
-                                ->label('Unggah Beberapa Foto Motif Sekaligus')
+                                ->label('Pilih Banyak Foto Motif Sekaligus')
                                 ->disk('public')
                                 ->visibility('public')
                                 ->directory('products/variants')
@@ -176,33 +166,43 @@ class QuickAddProductWidget extends Widget implements HasForms
                                 ->image()
                                 ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                                 ->maxSize(2048)
-                                ->imagePreviewHeight('96')
+                                ->imagePreviewHeight('84')
                                 ->fetchFileInformation(false)
                                 ->columnSpan(['md' => 2]),
-
-                            Forms\Components\TextInput::make('bulk_variant_tipe')
-                                ->label('Tipe Default (Opsional)')
-                                ->placeholder('Contoh: Couple Set, Kemeja Pria')
-                                ->datalist(Product::VARIANT_TIPE_SUGGESTIONS)
-                                ->maxLength(60),
                         ])
                         ->columns(['default' => 1, 'md' => 3])
                         ->columnSpanFull(),
 
-                    Forms\Components\Toggle::make('is_active')
-                        ->label('Langsung tayangkan di katalog web')
-                        ->default(true)
-                        ->inline(false),
+                    Forms\Components\Section::make('Detail Bahan, Teknik & Motif (Opsional)')
+                        ->compact()
+                        ->collapsed()
+                        ->schema([
+                            Forms\Components\Select::make('bahan')
+                                ->label('Bahan')
+                                ->options(Product::BAHAN_OPTIONS)
+                                ->default('katun')
+                                ->native(false),
 
-                    Forms\Components\Toggle::make('is_best_seller')
-                        ->label('Tandai Best Seller')
-                        ->default(false)
-                        ->inline(false),
+                            Forms\Components\Select::make('teknik')
+                                ->label('Teknik')
+                                ->options(Product::TEKNIK_OPTIONS)
+                                ->default('kombinasi')
+                                ->native(false),
 
-                    Forms\Components\Toggle::make('is_new')
-                        ->label('Tandai Produk Baru')
-                        ->default(true)
-                        ->inline(false),
+                            Forms\Components\Select::make('motif')
+                                ->label('Corak Motif')
+                                ->options(Product::MOTIF_OPTIONS)
+                                ->default('lainnya')
+                                ->native(false),
+
+                            Forms\Components\Select::make('gender')
+                                ->label('Model')
+                                ->options(Product::GENDER_OPTIONS)
+                                ->default('unisex')
+                                ->native(false),
+                        ])
+                        ->columns(['default' => 2, 'md' => 4])
+                        ->columnSpanFull(),
                 ]),
             ])
             ->statePath('data');
@@ -223,7 +223,6 @@ class QuickAddProductWidget extends Widget implements HasForms
         $variants = [];
         $bulkTipe = filled($state['bulk_variant_tipe'] ?? null) ? trim((string) $state['bulk_variant_tipe']) : null;
         $bulkPhotos = is_array($state['bulk_variant_photos'] ?? null) ? $state['bulk_variant_photos'] : [];
-        $prefix = $bulkTipe ?: 'Motif';
 
         foreach ($bulkPhotos as $idx => $photoPath) {
             if (! is_string($photoPath) || trim($photoPath) === '') {
@@ -231,9 +230,9 @@ class QuickAddProductWidget extends Widget implements HasForms
             }
             $num = $idx + 1;
             $variants[] = [
-                'name' => "{$prefix} {$num}",
+                'name' => "Motif {$num}",
                 'tipe' => $bulkTipe,
-                'motif' => $state['motif'] ?? 'mega',
+                'motif' => $state['motif'] ?? 'lainnya',
                 'bahan' => null,
                 'teknik' => null,
                 'deskripsi' => null,
@@ -251,7 +250,7 @@ class QuickAddProductWidget extends Widget implements HasForms
             'nama' => trim($state['nama']),
             'slug' => Product::uniqueSlug($state['nama']),
             'harga' => (int) preg_replace('/\D/', '', (string) ($state['harga'] ?? 0)),
-            'motif' => $state['motif'],
+            'motif' => $state['motif'] ?? 'lainnya',
             'bahan' => $state['bahan'] ?? 'katun',
             'teknik' => $state['teknik'] ?? 'kombinasi',
             'gender' => $state['gender'] ?? 'unisex',

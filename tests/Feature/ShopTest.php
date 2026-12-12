@@ -595,4 +595,48 @@ class ShopTest extends TestCase
             ->assertSee('Kemeja Pria', false)
             ->assertSee('Sudah termasuk kemeja lengan panjang pria dan gamis wanita.', false);
     }
+
+    public function test_peruntukan_packages_and_duplicate_motif_names_stay_unique_with_accurate_pricing(): void
+    {
+        $kainCat = Category::firstOrCreate(['slug' => 'kain'], ['nama' => 'Kain']);
+
+        $sarimbit = Product::create([
+            'category_id' => $kainCat->id,
+            'nama' => 'SARIMBIT DOBY',
+            'harga' => 650_000,
+            'motif' => 'lainnya',
+            'bahan' => 'doby',
+            'teknik' => 'kombinasi',
+            'stok' => 10,
+            'is_active' => true,
+            'variants' => [
+                ['name' => 'Motif 1', 'tipe' => 'Sarung, Selendang & Pola Kemeja', 'harga' => 650_000],
+                ['name' => 'Motif 1', 'tipe' => 'Tanpa Pola Kemeja', 'harga' => 550_000],
+                ['name' => 'Sarimbit Tanpa Pola Kemeja', 'tipe' => null, 'harga' => 550_000],
+                ['name' => 'Sarimbit Tanpa Pola Kemeja', 'tipe' => null, 'harga' => 550_000],
+            ],
+        ]);
+
+        $normalized = $sarimbit->normalizedVariants();
+        $this->assertSame('Sarung, Selendang & Pola Kemeja - Motif 1', $normalized[0]['full_name']);
+        $this->assertSame('Tanpa Pola Kemeja - Motif 1', $normalized[1]['full_name']);
+        $this->assertSame('Sarimbit Tanpa Pola Kemeja #1', $normalized[2]['full_name']);
+        $this->assertSame('Sarimbit Tanpa Pola Kemeja #2', $normalized[3]['full_name']);
+
+        // Checkout 2 peruntukan berbeda dengan nama motif sama tetap dihitung harga masing-masing
+        $this->post('/checkout', [
+            'recipient_name' => 'Dewi Lestari',
+            'phone' => '081234567890',
+            'shipping_address' => 'Jl. Raya Panembahan, Cirebon',
+            'payment_method' => 'transfer',
+            'items' => [
+                ['product_id' => $sarimbit->id, 'variant' => 'Sarung, Selendang & Pola Kemeja - Motif 1', 'qty' => 1],
+                ['product_id' => $sarimbit->id, 'variant' => 'Tanpa Pola Kemeja - Motif 1', 'qty' => 1],
+            ],
+        ])->assertRedirect();
+
+        $order = Order::with('items')->latest('id')->firstOrFail();
+        $this->assertCount(2, $order->items);
+        $this->assertSame(1_200_000, $order->grand_total);
+    }
 }

@@ -39,8 +39,9 @@ export default function ProductCard({
   const priceMax = typeof product.price_max === 'number' ? product.price_max : displayProduct.harga
   const showPriceRange = hasMultipleVariants && !pickedVariant && priceMax > priceMin
 
-  const detailHref = activeVariant
-    ? `/produk/${product.slug}?varian=${encodeURIComponent(activeVariant.name)}`
+  const activeVariantKey = activeVariant?.full_name || activeVariant?.name || ''
+  const detailHref = activeVariantKey
+    ? `/produk/${product.slug}?varian=${encodeURIComponent(activeVariantKey)}`
     : `/produk/${product.slug}`
 
   const isOutOfStock = typeof product.stok === 'number' && product.stok <= 0
@@ -52,7 +53,7 @@ export default function ProductCard({
   const quickAdd = () => {
     if (isOutOfStock) return
     if (needsSize) return router.visit(detailHref)
-    addToCart(product.id, 1, '', product, activeVariant?.name || '')
+    addToCart(product.id, 1, '', product, activeVariantKey)
     setDone(true)
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setDone(false), 1400)

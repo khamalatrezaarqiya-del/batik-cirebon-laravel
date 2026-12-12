@@ -56,10 +56,14 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
     if (!variants.length || typeof window === 'undefined') return 0
     const param = new URLSearchParams(window.location.search).get('varian')
     if (!param) return 0
-    const found = variants.findIndex((v) => String(v.name).toLowerCase() === param.toLowerCase())
+    const needle = param.toLowerCase()
+    const found = variants.findIndex(
+      (v) =>
+        String(v.full_name || '').toLowerCase() === needle ||
+        String(v.name || '').toLowerCase() === needle
+    )
     return found >= 0 ? found : 0
   })
-  const [selectedTipe, setSelectedTipe] = useState('all')
   const [size, setSize] = useState('')
   const [qty, setQty] = useState(1)
   const [sizeModalOpen, setSizeModalOpen] = useState(false)
@@ -70,12 +74,16 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
   useEffect(() => () => clearTimeout(addedTimer.current), [])
 
   useEffect(() => {
-    setSelectedTipe('all')
     setVariantIdx(() => {
       if (!variants.length || typeof window === 'undefined') return 0
       const param = new URLSearchParams(window.location.search).get('varian')
       if (!param) return 0
-      const found = variants.findIndex((v) => String(v.name).toLowerCase() === param.toLowerCase())
+      const needle = param.toLowerCase()
+      const found = variants.findIndex(
+        (v) =>
+          String(v.full_name || '').toLowerCase() === needle ||
+          String(v.name || '').toLowerCase() === needle
+      )
       return found >= 0 ? found : 0
     })
   }, [product.id, variants])
@@ -86,31 +94,60 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
     return () => window.removeEventListener('lang:change', onLang)
   }, [])
 
-  const variantTipes = useMemo(() => {
-    const seen = []
-    for (const v of variants) {
-      if (v.tipe && !seen.includes(v.tipe)) seen.push(v.tipe)
-    }
-    return seen
-  }, [variants])
+  const isEn = lang === 'en'
 
-  const indexedVariants = useMemo(
-    () =>
-      variants
-        .map((v, idx) => ({ ...v, _idx: idx }))
-        .filter((v) => selectedTipe === 'all' || v.tipe === selectedTipe),
-    [variants, selectedTipe]
-  )
+  // Kelompokkan varian berdasarkan Peruntukan / Paket Kain (bila ada minimal 1 varian dengan peruntukan)
+  const packageGroups = useMemo(() => {
+    const hasAnyTipe = variants.some((v) => Boolean(v.tipe))
+    if (!hasAnyTipe) return []
 
-  const hasVaryingPrices = useMemo(() => {
-    if (variants.length < 2) return false
+    const map = new Map()
+    variants.forEach((v, idx) => {
+      const key = v.tipe ? v.tipe : '__default__'
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          label: v.tipe || (isEn ? 'Standard Package' : 'Paket Utama'),
+          items: [],
+        })
+      }
+      map.get(key).items.push({ ...v, _idx: idx })
+    })
+
+    return Array.from(map.values()).map((g) => {
+      const prices = g.items.map((v) =>
+        typeof v.harga === 'number' && v.harga > 0 ? v.harga : product.harga
+      )
+      return {
+        ...g,
+        minPrice: Math.min(...prices),
+        maxPrice: Math.max(...prices),
+      }
+    })
+  }, [variants, product.harga, isEn])
+
+  const hasMultiplePackages = packageGroups.length > 1
+  const activeVariant = variants[variantIdx] || null
+  const activePackageKey = activeVariant?.tipe ? activeVariant.tipe : '__default__'
+  const activePackage = hasMultiplePackages
+    ? packageGroups.find((g) => g.key === activePackageKey) || packageGroups[0]
+    : null
+
+  const visibleVariants = useMemo(() => {
+    if (activePackage) return activePackage.items
+    return variants.map((v, idx) => ({ ...v, _idx: idx }))
+  }, [activePackage, variants])
+
+  const hasVaryingPricesInVisible = useMemo(() => {
+    if (visibleVariants.length < 2) return false
     const prices = new Set(
-      variants.map((v) => (typeof v.harga === 'number' && v.harga > 0 ? v.harga : product.harga))
+      visibleVariants.map((v) =>
+        typeof v.harga === 'number' && v.harga > 0 ? v.harga : product.harga
+      )
     )
     return prices.size > 1
-  }, [variants, product.harga])
+  }, [visibleVariants, product.harga])
 
-  const activeVariant = variants[variantIdx] || null
   const displayProduct = activeVariant
     ? {
         ...product,
@@ -132,24 +169,26 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
   const availableStock = typeof product.stok === 'number' ? product.stok : MAX_QTY
   const maxAllowed = Math.max(1, Math.min(MAX_QTY, availableStock))
   const isOutOfStock = availableStock <= 0
-  const isEn = lang === 'en'
   const categoryLabel =
     isEn && ['kain', 'pakaian', 'aksesoris'].includes(product.kategori)
       ? t(product.kategori)
       : product.kategori_nama
-  const motifLabel = MOTIF_NAMES[displayProduct.motif] || displayProduct.motif
+  const showMotifSpec = Boolean(displayProduct.motif) && displayProduct.motif !== 'lainnya'
+  const motifLabel = showMotifSpec ? (MOTIF_NAMES[displayProduct.motif] || displayProduct.motif) : null
   const bahanLabel = BAHAN_NAMES[displayProduct.bahan]?.[lang] || null
   const teknikLabel = TEKNIK_NAMES[displayProduct.teknik]?.[lang] || null
   const genderLabel = GENDER_NAMES[product.gender]?.[lang] || null
+  const activeVariantLabel = activeVariant?.full_name || activeVariant?.name || ''
 
   const stepVariant = (delta) => {
-    if (variants.length < 2) return
-    const nextIdx = (variantIdx + delta + variants.length) % variants.length
-    setVariantIdx(nextIdx)
-    if (selectedTipe !== 'all' && variants[nextIdx]?.tipe !== selectedTipe) {
-      setSelectedTipe('all')
-    }
+    if (visibleVariants.length < 2) return
+    const pos = visibleVariants.findIndex((v) => v._idx === variantIdx)
+    const cur = pos >= 0 ? pos : 0
+    const nextItem = visibleVariants[(cur + delta + visibleVariants.length) % visibleVariants.length]
+    if (nextItem) setVariantIdx(nextItem._idx)
   }
+
+  const activeVisiblePos = visibleVariants.findIndex((v) => v._idx === variantIdx)
 
   const handleAdd = (goCheckout = false) => {
     if (isOutOfStock) return
@@ -158,7 +197,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
       return
     }
     setSizeWarn(false)
-    addToCart(product.id, qty, hasSizes ? size : '', product, activeVariant?.name || '')
+    addToCart(product.id, qty, hasSizes ? size : '', product, activeVariantLabel)
     if (goCheckout) {
       router.visit('/checkout')
       return
@@ -170,7 +209,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
 
   const askOnWa = () => {
     const detailBits = [
-      activeVariant ? `varian ${activeVariant.name}` : '',
+      activeVariantLabel ? `varian ${activeVariantLabel}` : '',
       hasSizes && size ? `ukuran ${size}` : '',
     ]
       .filter(Boolean)
@@ -198,7 +237,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
         <div className="detail">
           <div className="detail-media">
             <ProductImage product={displayProduct} />
-            {variants.length > 1 && (
+            {visibleVariants.length > 1 && (
               <div className="detail-media-nav">
                 <button
                   type="button"
@@ -211,7 +250,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
                   </svg>
                 </button>
                 <span className="detail-media-counter">
-                  {variantIdx + 1} / {variants.length}
+                  {(activeVisiblePos >= 0 ? activeVisiblePos : 0) + 1} / {visibleVariants.length}
                 </span>
                 <button
                   type="button"
@@ -253,65 +292,70 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
               )}
             </p>
 
-            <p className="description">{product.deskripsi || t('product_desc')}</p>
+            <p className="description">
+              {activeVariant?.deskripsi || product.deskripsi || t('product_desc')}
+            </p>
 
-            {/* Galeri Pilihan Tipe & Varian Motif dalam 1 Katalog Produk (misal: SARIMBIT) */}
-            {variants.length > 0 && (
+            {/* Tahap 1: Pilihan Peruntukan / Paket Kain (muncul otomatis bila ada peruntukan berbeda) */}
+            {hasMultiplePackages && (
               <div className="detail-option-block">
                 <div className="detail-option-head">
                   <span className="option-label">
-                    {variantTipes.length > 0
-                      ? (isEn ? 'Type & Motif' : 'Tipe & Motif')
-                      : (isEn ? 'Motif Variant' : 'Pilihan Motif')}:{' '}
-                    <span className="option-selected-value">
-                      {activeVariant?.tipe ? `${activeVariant.tipe} · ` : ''}
-                      {activeVariant?.name}
-                    </span>
+                    {isEn ? 'Fabric Package / Usage' : 'Peruntukan / Paket Kain'}
                   </span>
-                  {variants.length > 1 && (
+                </div>
+                <div className="package-picker" role="radiogroup" aria-label={isEn ? 'Choose fabric package' : 'Pilih peruntukan kain'}>
+                  {packageGroups.map((g) => {
+                    const selected = activePackage?.key === g.key
+                    const priceText =
+                      g.maxPrice > g.minPrice
+                        ? `${formatRupiah(g.minPrice)} - ${formatRupiah(g.maxPrice)}`
+                        : formatRupiah(g.minPrice)
+                    return (
+                      <button
+                        key={g.key}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        className={`package-option${selected ? ' active' : ''}`}
+                        onClick={() => {
+                          if (!selected && g.items.length > 0) {
+                            setVariantIdx(g.items[0]._idx)
+                          }
+                        }}
+                      >
+                        <span className="package-option-title">{g.label}</span>
+                        <span className="package-option-meta">
+                          {priceText} · {g.items.length} {t('motif_options')}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Tahap 2: Galeri Pilihan Motif */}
+            {visibleVariants.length > 0 && (
+              <div className="detail-option-block">
+                <div className="detail-option-head">
+                  <span className="option-label">
+                    {isEn ? 'Motif Choice' : 'Pilihan Motif'}:{' '}
+                    <span className="option-selected-value">{activeVariant?.name}</span>
+                  </span>
+                  {visibleVariants.length > 1 && (
                     <span className="option-count-meta">
-                      {variants.length} {isEn ? 'options' : 'pilihan'}
+                      {visibleVariants.length} {isEn ? 'options' : 'pilihan'}
                     </span>
                   )}
                 </div>
 
-                {variantTipes.length > 1 && (
-                  <div className="variant-type-tabs" role="tablist" aria-label={isEn ? 'Filter variant type' : 'Saring tipe varian'}>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={selectedTipe === 'all'}
-                      className={`variant-type-tab${selectedTipe === 'all' ? ' active' : ''}`}
-                      onClick={() => setSelectedTipe('all')}
-                    >
-                      {t('all')} ({variants.length})
-                    </button>
-                    {variantTipes.map((tp) => {
-                      const count = variants.filter((v) => v.tipe === tp).length
-                      return (
-                        <button
-                          key={tp}
-                          type="button"
-                          role="tab"
-                          aria-selected={selectedTipe === tp}
-                          className={`variant-type-tab${selectedTipe === tp ? ' active' : ''}`}
-                          onClick={() => {
-                            setSelectedTipe(tp)
-                            const firstOfType = variants.findIndex((v) => v.tipe === tp)
-                            if (firstOfType >= 0 && variants[variantIdx]?.tipe !== tp) {
-                              setVariantIdx(firstOfType)
-                            }
-                          }}
-                        >
-                          {tp} ({count})
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-
-                <div className="variant-gallery" role="radiogroup" aria-label={isEn ? 'Choose motif variant' : 'Pilih varian motif'}>
-                  {indexedVariants.map((v) => {
+                <div
+                  className={`variant-gallery${visibleVariants.length > 10 ? ' is-scrollable' : ''}`}
+                  role="radiogroup"
+                  aria-label={isEn ? 'Choose motif variant' : 'Pilih varian motif'}
+                >
+                  {visibleVariants.map((v) => {
                     const selected = v._idx === variantIdx
                     const vPrice = typeof v.harga === 'number' && v.harga > 0 ? v.harga : product.harga
                     const previewProd = {
@@ -323,7 +367,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
                     }
                     return (
                       <button
-                        key={`${v.name}-${v._idx}`}
+                        key={`${v.full_name || v.name}-${v._idx}`}
                         type="button"
                         role="radio"
                         aria-checked={selected}
@@ -334,9 +378,11 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
                           <ProductImage product={previewProd} />
                         </span>
                         <span className="variant-card-body">
-                          {v.tipe && <span className="variant-card-type">{v.tipe}</span>}
+                          {!hasMultiplePackages && v.tipe && (
+                            <span className="variant-card-type">{v.tipe}</span>
+                          )}
                           <span className="variant-card-name">{v.name}</span>
-                          {hasVaryingPrices && (
+                          {hasVaryingPricesInVisible && (
                             <span className="variant-card-price">{formatRupiah(vPrice)}</span>
                           )}
                         </span>
@@ -344,10 +390,6 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
                     )
                   })}
                 </div>
-
-                {activeVariant?.deskripsi && (
-                  <p className="variant-desc-note">{activeVariant.deskripsi}</p>
-                )}
               </div>
             )}
 
@@ -425,11 +467,19 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
             </p>
 
             {/* Ringkas: hanya spesifikasi inti produk tanpa teks berulang */}
-            <dl className="detail-specs">
-              <div className="spec-row"><dt>Motif</dt><dd>{motifLabel}</dd></div>
-              {bahanLabel && <div className="spec-row"><dt>{isEn ? 'Material' : 'Bahan'}</dt><dd>{bahanLabel}</dd></div>}
-              {teknikLabel && <div className="spec-row"><dt>{isEn ? 'Technique' : 'Teknik'}</dt><dd>{teknikLabel}</dd></div>}
-            </dl>
+            {(activeVariant?.tipe || motifLabel || bahanLabel || teknikLabel) && (
+              <dl className="detail-specs">
+                {activeVariant?.tipe && (
+                  <div className="spec-row">
+                    <dt>{isEn ? 'Usage / Set' : 'Peruntukan'}</dt>
+                    <dd>{activeVariant.tipe}</dd>
+                  </div>
+                )}
+                {motifLabel && <div className="spec-row"><dt>Motif</dt><dd>{motifLabel}</dd></div>}
+                {bahanLabel && <div className="spec-row"><dt>{isEn ? 'Material' : 'Bahan'}</dt><dd>{bahanLabel}</dd></div>}
+                {teknikLabel && <div className="spec-row"><dt>{isEn ? 'Technique' : 'Teknik'}</dt><dd>{teknikLabel}</dd></div>}
+              </dl>
+            )}
           </div>
         </div>
 

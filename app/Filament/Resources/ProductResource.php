@@ -44,11 +44,11 @@ class ProductResource extends Resource
             Forms\Components\Grid::make(['default' => 1, 'lg' => 3])->schema([
                 Forms\Components\Group::make()->schema([
                     Forms\Components\Section::make('Informasi Produk')
-                        ->description('Tampil langsung di katalog dan halaman detail produk web.')
+                        ->compact()
                         ->schema([
                             Forms\Components\TextInput::make('nama')
                                 ->label('Nama Produk')
-                                ->placeholder('Contoh: Batik Mega Mendung Sogan')
+                                ->placeholder('Contoh: SARIMBIT atau Kemeja Mega Mendung')
                                 ->required()
                                 ->maxLength(160)
                                 ->live(onBlur: true)
@@ -56,20 +56,19 @@ class ProductResource extends Resource
                                     if ($operation === 'create') {
                                         $set('slug', Str::slug($state ?? ''));
                                     }
-                                })
-                                ->columnSpanFull(),
+                                }),
 
                             Forms\Components\Select::make('category_id')
-                                ->label('Kategori Katalog Web')
+                                ->label('Kategori Katalog')
                                 ->relationship('category', 'nama')
                                 ->searchable()
                                 ->preload()
                                 ->native(false)
                                 ->required()
-                                ->helperText('Pilih jenis katalog di web (Kain, Pakaian, Aksesoris, dll).')
                                 ->createOptionForm([
                                     Forms\Components\TextInput::make('nama')
                                         ->label('Nama Kategori Baru')
+                                        ->placeholder('Contoh: Sarimbit')
                                         ->required()
                                         ->maxLength(80),
                                 ])
@@ -88,64 +87,47 @@ class ProductResource extends Resource
                                     ])->id;
                                 }),
 
-                            Forms\Components\Select::make('motif')
-                                ->label('Motif Batik')
-                                ->options(Product::MOTIF_OPTIONS)
-                                ->default('mega')
-                                ->native(false)
-                                ->required(),
-
-                            Forms\Components\Select::make('bahan')
-                                ->label('Jenis Bahan')
-                                ->options(Product::BAHAN_OPTIONS)
-                                ->default('katun')
-                                ->native(false)
-                                ->required(),
-
-                            Forms\Components\Select::make('teknik')
-                                ->label('Teknik Produksi')
-                                ->options(Product::TEKNIK_OPTIONS)
-                                ->default('kombinasi')
-                                ->native(false)
-                                ->required(),
-
-                            Forms\Components\Select::make('gender')
-                                ->label('Model / Ukuran')
-                                ->options(Product::GENDER_OPTIONS)
-                                ->default('unisex')
-                                ->native(false),
-
                             Forms\Components\Textarea::make('deskripsi')
-                                ->label('Deskripsi Produk')
-                                ->placeholder('Ceritakan bahan, ukuran kain/jahitan, dan karakter motifnya…')
-                                ->rows(4)
+                                ->label('Deskripsi Singkat')
+                                ->placeholder('Contoh: Kain batik tulis/cap pilihan, nyaman dikenakan untuk acara resmi maupun harian.')
+                                ->rows(2)
                                 ->columnSpanFull(),
-                        ])->columns(2),
 
-                    Forms\Components\Section::make('Foto Produk')
-                        ->description('Rasio 4:5 disarankan agar tampil rapi di katalog web.')
-                        ->schema([
                             Forms\Components\FileUpload::make('foto')
-                                ->label('Unggah Foto Utama')
+                                ->label('Foto Utama (Opsional)')
                                 ->disk('public')
                                 ->visibility('public')
                                 ->directory('products')
                                 ->image()
                                 ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                                 ->maxSize(2048)
-                                ->imagePreviewHeight('180')
+                                ->imagePreviewHeight('120')
                                 ->fetchFileInformation(false)
-                                ->helperText('JPG/PNG/WebP maks. 2 MB (rasio 4:5 disarankan). Kosongkan untuk motif SVG otomatis.')
+                                ->helperText('Jika kosong dan ada foto varian di bawah, foto varian pertama otomatis dipakai sebagai sampul.')
                                 ->columnSpanFull(),
-                        ]),
+                        ])->columns(2),
 
-                    Forms\Components\Section::make('Tipe & Varian Motif (Dalam 1 Katalog Produk)')
-                        ->description('Cocok untuk katalog bermotif banyak seperti SARIMBIT. Semua tipe (Couple Set, Kemeja Pria, Gamis Wanita) dan seluruh pilihan motif cukup dimasukkan ke 1 produk ini.')
+                    Forms\Components\Section::make('Varian Motif & Peruntukan Kain')
+                        ->description('Masukkan banyak motif dan bedakan peruntukan kainnya (misal: Sarung, Selendang & Pola Kemeja vs Tanpa Pola Kemeja) dalam 1 produk.')
+                        ->compact()
                         ->schema([
-                            Forms\Components\Fieldset::make('Upload Banyak Foto Motif Sekaligus (Cepat)')
+                            Forms\Components\Fieldset::make('Tambah Cepat Banyak Foto per Peruntukan')
                                 ->schema([
+                                    Forms\Components\TextInput::make('bulk_variant_tipe')
+                                        ->label('Peruntukan / Paket Kain')
+                                        ->placeholder('Misal: Sarung, Selendang & Pola Kemeja atau Tanpa Pola Kemeja')
+                                        ->datalist(Product::VARIANT_TIPE_SUGGESTIONS)
+                                        ->maxLength(60),
+
+                                    Forms\Components\TextInput::make('bulk_variant_harga')
+                                        ->label('Harga Paket Ini (Opsional)')
+                                        ->inputMode('numeric')
+                                        ->prefix('Rp')
+                                        ->placeholder('Ikut harga dasar')
+                                        ->nullable(),
+
                                     Forms\Components\FileUpload::make('bulk_variant_photos')
-                                        ->label('Pilih Beberapa Foto Motif Sekaligus')
+                                        ->label('Pilih Banyak Foto Motif Sekaligus')
                                         ->disk('public')
                                         ->visibility('public')
                                         ->directory('products/variants')
@@ -154,175 +136,157 @@ class ProductResource extends Resource
                                         ->image()
                                         ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                                         ->maxSize(2048)
-                                        ->imagePreviewHeight('96')
+                                        ->imagePreviewHeight('84')
                                         ->fetchFileInformation(false)
-                                        ->helperText('Tarik atau pilih beberapa foto sekaligus (misal 10 motif Sarimbit). Saat disimpan, tiap foto otomatis menjadi 1 varian di bawah.')
+                                        ->helperText('Tarik beberapa foto sekaligus lalu klik Simpan. Bisa diulang lagi untuk menambah kelompok peruntukan lain dengan harga berbeda.')
                                         ->columnSpanFull(),
-
-                                    Forms\Components\TextInput::make('bulk_variant_tipe')
-                                        ->label('Tipe Default Foto Massal (Opsional)')
-                                        ->placeholder('Contoh: Couple Set, Kemeja Pria, Gamis Wanita')
-                                        ->datalist(Product::VARIANT_TIPE_SUGGESTIONS)
-                                        ->maxLength(60),
-
-                                    Forms\Components\TextInput::make('bulk_variant_harga')
-                                        ->label('Harga Default Foto Massal (Opsional)')
-                                        ->inputMode('numeric')
-                                        ->prefix('Rp')
-                                        ->nullable()
-                                        ->helperText('Kosongkan jika ikut harga jual utama.'),
                                 ])
                                 ->columns(2),
 
                             Forms\Components\Repeater::make('variants')
-                                ->label('Daftar Tipe & Varian Motif')
+                                ->label('Daftar Varian Motif')
                                 ->defaultItems(0)
                                 ->collapsible()
+                                ->collapsed()
                                 ->cloneable()
                                 ->reorderable()
-                                ->addActionLabel('Tambah Varian Motif / Tipe')
+                                ->addActionLabel('Tambah 1 Varian Manual')
                                 ->itemLabel(function (array $state): ?string {
+                                    $price = isset($state['harga']) ? (int) preg_replace('/\D/', '', (string) $state['harga']) : 0;
                                     $parts = array_filter([
                                         filled($state['tipe'] ?? null) ? trim((string) $state['tipe']) : null,
                                         filled($state['name'] ?? null) ? trim((string) $state['name']) : null,
+                                        $price > 0 ? 'Rp '.number_format($price, 0, ',', '.') : null,
                                     ]);
 
                                     return $parts ? implode(' · ', $parts) : 'Varian Baru';
                                 })
                                 ->schema([
                                     Forms\Components\TextInput::make('name')
-                                        ->label('Nama Varian / Motif')
-                                        ->placeholder('Contoh: Sarimbit Mega Mendung Navy')
+                                        ->label('Nama Motif')
+                                        ->placeholder('Contoh: Motif 1')
                                         ->required()
                                         ->maxLength(120),
 
                                     Forms\Components\TextInput::make('tipe')
-                                        ->label('Tipe / Model (Opsional)')
-                                        ->placeholder('Contoh: Couple Set, Kemeja Pria, Gamis Wanita')
+                                        ->label('Peruntukan / Paket')
+                                        ->placeholder('Misal: Tanpa Pola Kemeja')
                                         ->datalist(Product::VARIANT_TIPE_SUGGESTIONS)
-                                        ->maxLength(60)
-                                        ->helperText('Dipakai sebagai tab penyaring tipe di dalam halaman produk.'),
+                                        ->maxLength(60),
 
                                     Forms\Components\TextInput::make('harga')
-                                        ->label('Harga Khusus Varian (Opsional)')
+                                        ->label('Harga Khusus (Opsional)')
                                         ->inputMode('numeric')
                                         ->prefix('Rp')
+                                        ->placeholder('Ikut harga dasar')
                                         ->nullable()
                                         ->formatStateUsing(fn ($state) => filled($state) && (int) $state > 0 ? number_format((int) $state, 0, ',', '.') : '')
                                         ->dehydrateStateUsing(function ($state) {
                                             $num = (int) preg_replace('/\D/', '', (string) $state);
 
                                             return $num > 0 ? $num : null;
-                                        })
-                                        ->helperText('Kosongkan jika sama dengan harga utama.'),
+                                        }),
 
-                                    Forms\Components\Select::make('motif')
-                                        ->label('Corak Motif')
-                                        ->options(Product::MOTIF_OPTIONS)
-                                        ->default('mega')
-                                        ->native(false),
+                                    Forms\Components\TextInput::make('deskripsi')
+                                        ->label('Catatan Peruntukan (Opsional)')
+                                        ->placeholder('Misal: Hanya sarung dan selendang, tanpa pola kemeja')
+                                        ->maxLength(300)
+                                        ->columnSpanFull(),
 
                                     Forms\Components\FileUpload::make('foto')
-                                        ->label('Foto Varian')
+                                        ->label('Foto Motif')
                                         ->disk('public')
                                         ->visibility('public')
                                         ->directory('products/variants')
                                         ->image()
                                         ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                                         ->maxSize(2048)
-                                        ->imagePreviewHeight('130')
+                                        ->imagePreviewHeight('100')
                                         ->fetchFileInformation(false)
-                                        ->helperText('Foto khusus motif/tipe ini (JPG/PNG/WebP maks. 2 MB).')
                                         ->columnSpanFull(),
-
-                                    Forms\Components\Select::make('bahan')
-                                        ->label('Bahan Khusus (Opsional)')
-                                        ->options(Product::BAHAN_OPTIONS)
-                                        ->placeholder('Ikut bahan produk utama')
-                                        ->native(false),
-
-                                    Forms\Components\Select::make('teknik')
-                                        ->label('Teknik Khusus (Opsional)')
-                                        ->options(Product::TEKNIK_OPTIONS)
-                                        ->placeholder('Ikut teknik produk utama')
-                                        ->native(false),
-
-                                    Forms\Components\TextInput::make('deskripsi')
-                                        ->label('Catatan Singkat Varian (Opsional)')
-                                        ->placeholder('Contoh: Sudah termasuk kemeja lengan panjang pria dan gamis wanita.')
-                                        ->maxLength(300)
-                                        ->columnSpanFull(),
-
-                                    Forms\Components\Grid::make(2)->schema([
-                                        Forms\Components\ColorPicker::make('c1')
-                                            ->label('Warna Cadangan 1')
-                                            ->default('#6b3d1f'),
-
-                                        Forms\Components\ColorPicker::make('c2')
-                                            ->label('Warna Cadangan 2')
-                                            ->default('#e6b871'),
-                                    ])->columnSpanFull(),
                                 ])
-                                ->columns(2),
+                                ->columns(3),
                         ]),
                 ])->columnSpan(['lg' => 2]),
 
                 Forms\Components\Group::make()->schema([
                     Forms\Components\Section::make('Harga, Stok & Publikasi')
+                        ->compact()
                         ->schema([
                             Forms\Components\TextInput::make('harga')
-                                ->label('Harga Jual (Rp)')
+                                ->label('Harga Dasar (Rp)')
                                 ->required()
                                 ->inputMode('numeric')
                                 ->prefix('Rp')
                                 ->rules(['regex:/^[\d.,\s]+$/'])
                                 ->formatStateUsing(fn ($state) => filled($state) ? number_format((int) $state, 0, ',', '.') : '')
-                                ->dehydrateStateUsing(fn ($state) => (int) preg_replace('/\D/', '', (string) $state))
-                                ->helperText('Boleh ketik 250000 atau 250.000, otomatis tersinkron ke seluruh halaman web & keranjang.'),
+                                ->dehydrateStateUsing(fn ($state) => (int) preg_replace('/\D/', '', (string) $state)),
 
                             Forms\Components\TextInput::make('stok')
-                                ->label('Stok Tersedia')
+                                ->label('Stok')
                                 ->numeric()
                                 ->minValue(0)
                                 ->default(10)
                                 ->required(),
 
                             Forms\Components\Toggle::make('is_active')
-                                ->label('Tayangkan di Toko Web')
-                                ->helperText('Matikan jika ingin menyembunyikan sementara.')
+                                ->label('Tayangkan di Web')
                                 ->default(true),
 
                             Forms\Components\Toggle::make('is_best_seller')
                                 ->label('Best Seller')
-                                ->helperText('Tampilkan label Best Seller & masukkan ke Pilihan Terlaris beranda.')
                                 ->default(false),
 
                             Forms\Components\Toggle::make('is_new')
-                                ->label('Baru')
-                                ->helperText('Tampilkan label Baru & masukkan ke Koleksi Terbaru beranda.')
+                                ->label('Produk Baru')
                                 ->default(false),
+                        ]),
+
+                    Forms\Components\Section::make('Detail Bahan & Lanjutan')
+                        ->description('Opsional, untuk filter katalog.')
+                        ->compact()
+                        ->collapsed()
+                        ->schema([
+                            Forms\Components\Select::make('bahan')
+                                ->label('Jenis Bahan')
+                                ->options(Product::BAHAN_OPTIONS)
+                                ->default('katun')
+                                ->native(false),
+
+                            Forms\Components\Select::make('teknik')
+                                ->label('Teknik Produksi')
+                                ->options(Product::TEKNIK_OPTIONS)
+                                ->default('kombinasi')
+                                ->native(false),
+
+                            Forms\Components\Select::make('motif')
+                                ->label('Corak Motif Utama')
+                                ->options(Product::MOTIF_OPTIONS)
+                                ->default('lainnya')
+                                ->native(false),
+
+                            Forms\Components\Select::make('gender')
+                                ->label('Model / Ukuran')
+                                ->options(Product::GENDER_OPTIONS)
+                                ->default('unisex')
+                                ->native(false),
 
                             Forms\Components\TextInput::make('slug')
                                 ->label('Slug URL')
-                                ->required()
                                 ->maxLength(160)
                                 ->unique(ignoreRecord: true)
-                                ->prefix('/produk/'),
-                        ]),
+                                ->prefix('/produk/')
+                                ->helperText('Otomatis dibuat dari nama produk.'),
 
-                    Forms\Components\Section::make('Warna Cadangan Motif SVG')
-                        ->description('Dipakai hanya bila produk belum memiliki foto.')
-                        ->collapsed()
-                        ->schema([
-                            Forms\Components\ColorPicker::make('c1')
-                                ->label('Warna Dasar Motif')
-                                ->default('#6b3d1f')
-                                ->required(),
+                            Forms\Components\Grid::make(2)->schema([
+                                Forms\Components\ColorPicker::make('c1')
+                                    ->label('Warna SVG 1')
+                                    ->default('#6b3d1f'),
 
-                            Forms\Components\ColorPicker::make('c2')
-                                ->label('Warna Aksen Motif')
-                                ->default('#e6b871')
-                                ->required(),
+                                Forms\Components\ColorPicker::make('c2')
+                                    ->label('Warna SVG 2')
+                                    ->default('#e6b871'),
+                            ]),
                         ]),
                 ])->columnSpan(['lg' => 1]),
             ]),
@@ -571,8 +535,11 @@ class ProductResource extends Resource
 
         if (is_array($bulkPhotos) && count($bulkPhotos) > 0) {
             $variants = is_array($data['variants'] ?? null) ? array_values($data['variants']) : [];
-            $prefix = $bulkTipe ?: 'Motif';
-            $counter = count($variants);
+            $sameTipeCount = count(array_filter(
+                $variants,
+                fn ($v) => is_array($v) && mb_strtolower(trim((string) ($v['tipe'] ?? ''))) === mb_strtolower((string) ($bulkTipe ?? ''))
+            ));
+            $counter = $sameTipeCount;
 
             foreach ($bulkPhotos as $photoPath) {
                 if (! is_string($photoPath) || trim($photoPath) === '') {
@@ -580,9 +547,9 @@ class ProductResource extends Resource
                 }
                 $counter++;
                 $variants[] = [
-                    'name' => "{$prefix} {$counter}",
+                    'name' => "Motif {$counter}",
                     'tipe' => $bulkTipe,
-                    'motif' => $data['motif'] ?? 'mega',
+                    'motif' => $data['motif'] ?? 'lainnya',
                     'bahan' => null,
                     'teknik' => null,
                     'deskripsi' => null,
@@ -598,6 +565,19 @@ class ProductResource extends Resource
             if (empty($data['foto']) && ! empty($variants[0]['foto'])) {
                 $data['foto'] = $variants[0]['foto'];
             }
+        }
+
+        if (blank($data['motif'] ?? null)) {
+            $data['motif'] = 'lainnya';
+        }
+        if (blank($data['bahan'] ?? null)) {
+            $data['bahan'] = 'katun';
+        }
+        if (blank($data['teknik'] ?? null)) {
+            $data['teknik'] = 'kombinasi';
+        }
+        if (blank($data['gender'] ?? null)) {
+            $data['gender'] = 'unisex';
         }
 
         return $data;

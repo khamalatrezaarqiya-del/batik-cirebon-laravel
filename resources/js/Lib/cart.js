@@ -11,7 +11,13 @@ export function resolveVariantForProduct(product, variantName = '') {
   if (!product || !variantName || !Array.isArray(product.variants)) return null
   const needle = String(variantName).trim().toLowerCase()
   if (!needle) return null
-  return product.variants.find((v) => String(v?.name || '').trim().toLowerCase() === needle) || null
+  return (
+    product.variants.find(
+      (v) =>
+        String(v?.full_name || '').trim().toLowerCase() === needle ||
+        String(v?.name || '').trim().toLowerCase() === needle
+    ) || null
+  )
 }
 
 export function resolveVariantDisplay(product, variantName = '') {

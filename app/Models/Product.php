@@ -84,17 +84,18 @@ class Product extends Model
     }
 
     public const VARIANT_TIPE_SUGGESTIONS = [
+        'Sarung, Selendang & Pola Kemeja',
+        'Tanpa Pola Kemeja (Sarung & Selendang)',
+        'Kain Lembaran',
         'Couple Set',
         'Kemeja Pria',
         'Gamis Wanita',
         'Tunik Wanita',
-        'Blouse Wanita',
         'Sarimbit Keluarga',
-        'Kain Sarimbit',
     ];
 
     /**
-     * Normalisasi daftar varian motif/tipe agar seragam di katalog, detail produk, dan validasi checkout.
+     * Normalisasi daftar varian motif/peruntukan agar seragam dan unik di katalog, keranjang, dan checkout.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -104,7 +105,7 @@ class Product extends Model
             return [];
         }
 
-        $out = [];
+        $raw = [];
         foreach ($this->variants as $item) {
             if (! is_array($item)) {
                 continue;
@@ -119,10 +120,15 @@ class Product extends Model
             $teknik = trim((string) ($item['teknik'] ?? ''));
             $deskripsi = trim((string) ($item['deskripsi'] ?? ''));
 
-            $out[] = [
+            $baseLabel = $tipe !== '' && ! str_starts_with(mb_strtolower($name), mb_strtolower($tipe))
+                ? "{$tipe} - {$name}"
+                : $name;
+
+            $raw[] = [
                 'name' => mb_substr($name, 0, 120),
+                'full_name' => mb_substr($baseLabel, 0, 120),
                 'tipe' => $tipe !== '' ? mb_substr($tipe, 0, 60) : null,
-                'motif' => filled($item['motif'] ?? null) ? (string) $item['motif'] : ($this->motif ?: 'mega'),
+                'motif' => filled($item['motif'] ?? null) ? (string) $item['motif'] : ($this->motif ?: 'lainnya'),
                 'bahan' => array_key_exists($bahan, self::BAHAN_OPTIONS) ? $bahan : null,
                 'teknik' => array_key_exists($teknik, self::TEKNIK_OPTIONS) ? $teknik : null,
                 'deskripsi' => $deskripsi !== '' ? mb_substr($deskripsi, 0, 300) : null,
@@ -133,7 +139,26 @@ class Product extends Model
             ];
         }
 
-        return $out;
+        // Pastikan setiap varian punya label unik meski admin memberi nama sama pada beberapa foto
+        $counts = [];
+        foreach ($raw as $v) {
+            $k = mb_strtolower($v['full_name']);
+            $counts[$k] = ($counts[$k] ?? 0) + 1;
+        }
+
+        $seen = [];
+        foreach ($raw as &$v) {
+            $k = mb_strtolower($v['full_name']);
+            if (($counts[$k] ?? 0) > 1) {
+                $seen[$k] = ($seen[$k] ?? 0) + 1;
+                $suffix = ' #'.$seen[$k];
+                $v['name'] = mb_substr($v['name'], 0, 120 - strlen($suffix)).$suffix;
+                $v['full_name'] = mb_substr($v['full_name'], 0, 120 - strlen($suffix)).$suffix;
+            }
+        }
+        unset($v);
+
+        return $raw;
     }
 
     /** Menentukan apakah produk memerlukan pilihan ukuran busana (S-XXL), termasuk kategori Sarimbit/Couple. */
@@ -162,8 +187,11 @@ class Product extends Model
             return (int) $this->harga;
         }
 
+        $needle = mb_strtolower($clean);
         foreach ($this->normalizedVariants() as $v) {
-            if (mb_strtolower($v['name']) === mb_strtolower($clean) && ($v['harga'] ?? 0) > 0) {
+            $matchesFull = mb_strtolower($v['full_name']) === $needle;
+            $matchesShort = mb_strtolower($v['name']) === $needle;
+            if (($matchesFull || $matchesShort) && ($v['harga'] ?? 0) > 0) {
                 return (int) $v['harga'];
             }
         }

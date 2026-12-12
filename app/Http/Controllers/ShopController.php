@@ -940,6 +940,7 @@ class ShopController extends Controller
         $variants = collect($p->normalizedVariants())
             ->map(fn (array $v) => [
                 'name' => $v['name'],
+                'full_name' => $v['full_name'],
                 'tipe' => $v['tipe'],
                 'motif' => $v['motif'],
                 'bahan' => $v['bahan'],
