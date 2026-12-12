@@ -281,7 +281,15 @@ class ShopController extends Controller
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:'.self::MAX_QTY_PER_PRODUCT],
             'idempotency_key' => ['nullable', 'string', 'min:8', 'max:64', 'regex:/^[A-Za-z0-9_\-]+$/'],
         ], [
+            'recipient_name.required' => 'Nama penerima wajib diisi.',
+            'phone.required' => 'Nomor WhatsApp / HP wajib diisi.',
+            'phone.min' => 'Nomor WhatsApp / HP minimal 9 digit angka.',
+            'shipping_address.required' => 'Alamat pengiriman lengkap wajib diisi.',
+            'shipping_address.min' => 'Alamat pengiriman terlalu singkat (minimal 5 karakter).',
             'payment_method.in' => 'Metode pembayaran yang dipilih sedang tidak aktif.',
+            'items.required' => 'Keranjang belanja masih kosong.',
+            'items.min' => 'Pilih minimal 1 produk sebelum membuat pesanan.',
+            'items.*.qty.max' => 'Maksimal pembelian per item adalah '.self::MAX_QTY_PER_PRODUCT.' pcs.',
         ]);
 
         $cleanPhone = preg_replace('/\D/', '', $data['phone']);
@@ -346,12 +354,11 @@ class ShopController extends Controller
                         'items' => "Maksimal pembelian {$product->nama} adalah ".self::MAX_QTY_PER_PRODUCT.' pcs per pesanan.',
                     ]);
                 }
-                if ($product->stok < $totalQty) {
-                    throw ValidationException::withMessages([
-                        'items' => "Stok {$product->nama} tersisa {$product->stok} pcs.",
-                    ]);
-                }
             }
+
+            $sharedStockRequested = [];
+            $variantStockRequested = [];
+            $stockAdjustments = [];
 
             foreach ($mergedItems as $item) {
                 $product = $products[$item['product_id']];
@@ -359,6 +366,8 @@ class ShopController extends Controller
                 $productVariants = $product->normalizedVariants();
                 $canonicalVariant = null;
                 $unitPrice = (int) $product->harga;
+                $variantStok = null;
+                $variantIndexKey = null;
 
                 if (count($productVariants) > 0 && $item['variant'] !== null) {
                     $matched = $product->resolveCanonicalVariant($item['variant']);
@@ -369,6 +378,34 @@ class ShopController extends Controller
                     }
                     $canonicalVariant = $matched['full_name'];
                     $unitPrice = $matched['price'];
+                    $variantStok = $matched['stok'];
+                    $variantIndexKey = $product->id.'#'.$matched['orig_index'];
+                }
+
+                if ($variantStok !== null && $variantIndexKey !== null) {
+                    $variantStockRequested[$variantIndexKey] = ($variantStockRequested[$variantIndexKey] ?? 0) + $qty;
+                    if ($variantStok <= 0) {
+                        throw ValidationException::withMessages([
+                            'items' => "Stok {$product->nama} ({$canonicalVariant}) sedang habis.",
+                        ]);
+                    }
+                    if ($variantStockRequested[$variantIndexKey] > $variantStok) {
+                        throw ValidationException::withMessages([
+                            'items' => "Stok {$product->nama} ({$canonicalVariant}) tidak mencukupi (tersisa {$variantStok} pcs).",
+                        ]);
+                    }
+                } else {
+                    $sharedStockRequested[$product->id] = ($sharedStockRequested[$product->id] ?? 0) + $qty;
+                    if ($product->stok <= 0) {
+                        throw ValidationException::withMessages([
+                            'items' => "Stok {$product->nama} sedang habis.",
+                        ]);
+                    }
+                    if ($sharedStockRequested[$product->id] > $product->stok) {
+                        throw ValidationException::withMessages([
+                            'items' => "Stok {$product->nama} tidak mencukupi (tersisa {$product->stok} pcs).",
+                        ]);
+                    }
                 }
 
                 $lineTotal = $unitPrice * $qty;
@@ -382,10 +419,16 @@ class ShopController extends Controller
                     'price' => $unitPrice,
                     'line_total' => $lineTotal,
                 ];
+
+                $stockAdjustments[] = [
+                    'product_id' => $product->id,
+                    'variant' => $canonicalVariant,
+                    'qty' => $qty,
+                ];
             }
 
-            foreach ($requestedByProduct as $pid => $totalQty) {
-                $products[$pid]->decrement('stok', $totalQty);
+            foreach ($stockAdjustments as $adj) {
+                $products[$adj['product_id']]->adjustStock($adj['variant'], -$adj['qty']);
             }
 
             $order = Order::create([
@@ -1051,6 +1094,7 @@ class ShopController extends Controller
                 'c2' => $v['c2'],
                 'foto' => $this->resolvePhotoUrl($v['foto']),
                 'harga' => $v['harga'],
+                'stok' => $v['stok'],
             ])
             ->values()
             ->all();

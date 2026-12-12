@@ -70,6 +70,12 @@ class Product extends Model
             if (blank($product->c2)) {
                 $product->c2 = '#e6b871';
             }
+
+            // Jika semua varian memiliki stok masing-masing, sinkronkan stok total produk otomatis
+            $norm = $product->normalizedVariants();
+            if (count($norm) > 0 && collect($norm)->every(fn (array $v) => $v['stok'] !== null)) {
+                $product->stok = (int) collect($norm)->sum('stok');
+            }
         });
 
         static::saved(function (Product $product) {
@@ -116,7 +122,7 @@ class Product extends Model
         }
 
         $raw = [];
-        foreach ($this->variants as $item) {
+        foreach ($this->variants as $origIndex => $item) {
             if (! is_array($item)) {
                 continue;
             }
@@ -125,6 +131,8 @@ class Product extends Model
                 continue;
             }
             $rawPrice = isset($item['harga']) ? (int) preg_replace('/\D/', '', (string) $item['harga']) : 0;
+            $hasStok = array_key_exists('stok', $item) && $item['stok'] !== null && $item['stok'] !== '';
+            $stok = $hasStok ? max(0, (int) $item['stok']) : null;
             $tipe = trim((string) ($item['tipe'] ?? ''));
             $bahan = trim((string) ($item['bahan'] ?? ''));
             $teknik = trim((string) ($item['teknik'] ?? ''));
@@ -135,6 +143,7 @@ class Product extends Model
                 : $name;
 
             $raw[] = [
+                'orig_index' => $origIndex,
                 'name' => mb_substr($name, 0, 120),
                 'full_name' => mb_substr($baseLabel, 0, 120),
                 'tipe' => $tipe !== '' ? mb_substr($tipe, 0, 60) : null,
@@ -146,6 +155,7 @@ class Product extends Model
                 'c2' => filled($item['c2'] ?? null) ? (string) $item['c2'] : ($this->c2 ?: '#e6b871'),
                 'foto' => filled($item['foto'] ?? null) ? (string) $item['foto'] : null,
                 'harga' => $rawPrice > 0 ? $rawPrice : null,
+                'stok' => $stok,
             ];
         }
 
@@ -193,7 +203,7 @@ class Product extends Model
     /**
      * Cocokkan nama varian dari klien terhadap varian resmi di DB secara ketat.
      *
-     * @return array{name: string, full_name: string, price: int}|null
+     * @return array{orig_index: int|string, name: string, full_name: string, price: int, stok: int|null}|null
      */
     public function resolveCanonicalVariant(?string $variantName): ?array
     {
@@ -208,9 +218,11 @@ class Product extends Model
             $matchesShort = mb_strtolower($v['name']) === $needle;
             if ($matchesFull || $matchesShort) {
                 return [
+                    'orig_index' => $v['orig_index'],
                     'name' => $v['name'],
                     'full_name' => $v['full_name'],
                     'price' => ($v['harga'] ?? 0) > 0 ? (int) $v['harga'] : (int) $this->harga,
+                    'stok' => $v['stok'],
                 ];
             }
         }
@@ -223,6 +235,36 @@ class Product extends Model
         $matched = $this->resolveCanonicalVariant($variantName);
 
         return $matched ? $matched['price'] : (int) $this->harga;
+    }
+
+    /**
+     * Kurangi atau pulihkan stok secara aman untuk varian spesifik (bila memakai stok per motif)
+     * atau stok utama produk (bila memakai stok bersama). Dipanggil dalam transaksi dengan lockForUpdate().
+     */
+    public function adjustStock(?string $variantName, int $delta): void
+    {
+        $matched = filled($variantName) ? $this->resolveCanonicalVariant($variantName) : null;
+
+        if ($matched !== null && $matched['stok'] !== null && is_array($this->variants)) {
+            $variants = $this->variants;
+            $idx = $matched['orig_index'];
+            if (isset($variants[$idx]) && is_array($variants[$idx])) {
+                $variants[$idx]['stok'] = max(0, (int) $matched['stok'] + $delta);
+                $this->variants = $variants;
+
+                // Sinkronkan stok total bila semua varian memiliki stok per motif
+                $norm = $this->normalizedVariants();
+                if (count($norm) > 0 && collect($norm)->every(fn (array $v) => $v['stok'] !== null)) {
+                    $this->stok = (int) collect($norm)->sum('stok');
+                }
+                $this->save();
+
+                return;
+            }
+        }
+
+        $this->stok = max(0, (int) $this->stok + $delta);
+        $this->save();
     }
 
     public function category(): BelongsTo

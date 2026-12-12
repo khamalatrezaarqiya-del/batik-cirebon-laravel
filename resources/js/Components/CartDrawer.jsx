@@ -124,8 +124,25 @@ export default function CartDrawer({ open, onClose, cart = [], t, lang = 'id' })
                       <div className="quantity quantity-sm">
                         <button type="button" onClick={() => changeQty(item.k, -1)} aria-label="Kurangi">−</button>
                         <span>{item.qty}</span>
-                        <button type="button" onClick={() => changeQty(item.k, 1)} aria-label="Tambah" disabled={item.qty >= MAX_QTY}>+</button>
+                        <button
+                          type="button"
+                          onClick={() => changeQty(item.k, 1)}
+                          aria-label="Tambah"
+                          disabled={
+                            item.qty >= MAX_QTY ||
+                            (typeof meta?.stok === 'number' && item.qty >= meta.stok)
+                          }
+                        >
+                          +
+                        </button>
                       </div>
+                      {typeof meta?.stok === 'number' && (meta.stok <= 0 || item.qty > meta.stok) && (
+                        <span className="qty-note">
+                          {meta.stok <= 0
+                            ? (isEn ? 'Out of stock' : 'Stok habis')
+                            : (isEn ? `Only ${meta.stok} pcs left` : `Stok tersisa ${meta.stok} pcs`)}
+                        </span>
+                      )}
                     </div>
                   </div>
                 )

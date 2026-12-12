@@ -168,9 +168,13 @@ class Order extends Model
             }
 
             $locked->load('items');
+            $productIds = $locked->items->pluck('product_id')->filter()->unique()->sort()->values();
+            $products = Product::whereIn('id', $productIds)->lockForUpdate()->get()->keyBy('id');
+
             foreach ($locked->items as $item) {
-                if ($item->product_id && $item->qty > 0) {
-                    Product::whereKey($item->product_id)->increment('stok', $item->qty);
+                $product = $item->product_id ? ($products[$item->product_id] ?? null) : null;
+                if ($product && $item->qty > 0) {
+                    $product->adjustStock($item->variant, (int) $item->qty);
                 }
             }
 

@@ -168,6 +168,13 @@ class QuickAddProductWidget extends Widget implements HasForms
                                         ->placeholder('Ikut harga dasar')
                                         ->nullable(),
 
+                                    Forms\Components\TextInput::make('stok')
+                                        ->label('Stok per Motif (Opsional)')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder('Ikut stok utama')
+                                        ->nullable(),
+
                                     Forms\Components\FileUpload::make('photos')
                                         ->label('Pilih Banyak Foto Motif Sekaligus')
                                         ->disk('public')
@@ -183,7 +190,7 @@ class QuickAddProductWidget extends Widget implements HasForms
                                         ->fetchFileInformation(false)
                                         ->columnSpanFull(),
                                 ])
-                                ->columns(2),
+                                ->columns(3),
                         ])
                         ->columnSpanFull(),
 

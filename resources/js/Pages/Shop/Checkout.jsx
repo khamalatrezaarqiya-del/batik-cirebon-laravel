@@ -4,7 +4,7 @@ import ShopLayout from '../../Layouts/ShopLayout.jsx'
 import SectionTitle from '../../Components/SectionTitle.jsx'
 import CheckoutSteps from '../../Components/CheckoutSteps.jsx'
 import PaymentInstructions from '../../Components/PaymentInstructions.jsx'
-import { clearCart, readCart, removeItem, resolveLinePrice, resolveVariantForProduct } from '../../Lib/cart.js'
+import { clearCart, readCart, removeItem, resolveLinePrice, resolveVariantForProduct, resolveVariantStock, setQty } from '../../Lib/cart.js'
 import { formatRupiah } from '../../Lib/format.js'
 import { makeT, readLang } from '../../Lib/i18n.js'
 
@@ -77,12 +77,15 @@ export default function Checkout({ products = [], paymentInfo = null }) {
       const variantInvalid = hasVariants && Boolean(i.variant) && !matched
       const resolvedVariant = matched ? (matched.full_name || matched.name || i.variant) : (i.variant || '')
       const unitPrice = resolveLinePrice(p, resolvedVariant)
+      const availableStock = resolveVariantStock(p, resolvedVariant)
       return {
         ...p,
         key: i.k,
         size: i.size,
         variant: resolvedVariant,
         variantInvalid,
+        availableStock,
+        stockInsufficient: availableStock <= 0 || i.qty > availableStock,
         qty: i.qty,
         unitPrice,
         lineTotal: unitPrice * i.qty,
@@ -105,6 +108,7 @@ export default function Checkout({ products = [], paymentInfo = null }) {
   }, [cart, items.length, byId])
 
   const staleVariantItems = items.filter((i) => i.variantInvalid)
+  const stockIssueItems = items.filter((i) => i.stockInsufficient)
   const total = items.reduce((s, i) => s + i.lineTotal, 0)
 
   const [idempotencyKey] = useState(() =>
@@ -131,7 +135,7 @@ export default function Checkout({ products = [], paymentInfo = null }) {
 
   const submit = (e) => {
     e.preventDefault()
-    if (!items.length || staleVariantItems.length > 0) {
+    if (!items.length || staleVariantItems.length > 0 || stockIssueItems.length > 0) {
       errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return
     }
@@ -225,6 +229,49 @@ export default function Checkout({ products = [], paymentInfo = null }) {
               </div>
             )}
 
+            {stockIssueItems.length > 0 && (
+              <div ref={errorList.length || staleVariantItems.length ? undefined : errorRef} className="error stock-checkout-alert" role="alert">
+                <strong>
+                  {isEn
+                    ? 'Cannot place order: insufficient stock'
+                    : 'Tidak dapat membuat pesanan: stok tidak mencukupi'}
+                </strong>
+                <ul className="stock-alert-list">
+                  {stockIssueItems.map((st) => (
+                    <li key={st.key}>
+                      <span>
+                        {st.nama}{st.variant ? ` (${st.variant})` : ''}:{' '}
+                        {st.availableStock <= 0
+                          ? (isEn ? 'out of stock.' : 'stok habis.')
+                          : (isEn
+                              ? `only ${st.availableStock} pcs left (you selected ${st.qty} pcs).`
+                              : `tersisa ${st.availableStock} pcs (di keranjang ${st.qty} pcs).`)}
+                      </span>
+                      <div className="stock-alert-actions">
+                        {st.availableStock > 0 ? (
+                          <button
+                            type="button"
+                            className="button ghost"
+                            onClick={() => setCart(setQty(st.key, st.availableStock))}
+                          >
+                            {isEn ? `Adjust to ${st.availableStock} pcs` : `Ubah ke ${st.availableStock} pcs`}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="button ghost"
+                            onClick={() => setCart(removeItem(st.key))}
+                          >
+                            {isEn ? 'Remove item' : 'Hapus item'}
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <label>
               <span>{t('recipient_name')} <abbr className="req" title={isEn ? 'Required' : 'Wajib diisi'}>*</abbr></span>
               <input
@@ -312,8 +359,17 @@ export default function Checkout({ products = [], paymentInfo = null }) {
               lang={lang}
             />
 
-            <button className="button button-lg" type="submit" disabled={form.processing} aria-busy={form.processing}>
-              {form.processing ? (isEn ? 'Processing Order…' : 'Memproses Pesanan…') : t('place_order')}
+            <button
+              className="button button-lg"
+              type="submit"
+              disabled={form.processing || stockIssueItems.length > 0 || staleVariantItems.length > 0}
+              aria-busy={form.processing}
+            >
+              {form.processing
+                ? (isEn ? 'Processing Order…' : 'Memproses Pesanan…')
+                : stockIssueItems.length > 0
+                ? (isEn ? 'Stock Insufficient' : 'Stok Tidak Mencukupi')
+                : t('place_order')}
             </button>
           </form>
 
@@ -322,10 +378,19 @@ export default function Checkout({ products = [], paymentInfo = null }) {
             {items.map((i) => {
               const metaLabel = [i.variant, i.size].filter(Boolean).join(', ')
               return (
-                <p key={i.key}>
-                  <span>{i.nama}{metaLabel ? ` (${metaLabel})` : ''} ×{i.qty}</span>
-                  <strong>{formatRupiah(i.lineTotal)}</strong>
-                </p>
+                <div key={i.key} className="summary-line-wrap">
+                  <p>
+                    <span>{i.nama}{metaLabel ? ` (${metaLabel})` : ''} ×{i.qty}</span>
+                    <strong>{formatRupiah(i.lineTotal)}</strong>
+                  </p>
+                  {i.stockInsufficient && (
+                    <span className="qty-note">
+                      {i.availableStock <= 0
+                        ? (isEn ? 'Out of stock' : 'Stok habis')
+                        : (isEn ? `Only ${i.availableStock} pcs left` : `Stok tidak mencukupi (tersisa ${i.availableStock} pcs)`)}
+                    </span>
+                  )}
+                </div>
               )
             })}
             <hr />

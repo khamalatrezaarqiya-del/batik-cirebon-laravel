@@ -1513,6 +1513,22 @@ h1, h2, h3, h4 {
   border-color: var(--ink);
   box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 2.75px var(--ink);
 }
+.card-swatch.is-sold {
+  position: relative;
+  opacity: .42;
+}
+.card-swatch.is-sold::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    -45deg,
+    transparent calc(50% - 0.8px),
+    rgba(155, 44, 44, 0.85) 50%,
+    transparent calc(50% + 0.8px)
+  );
+  pointer-events: none;
+}
 .card-swatch-more {
   font-family: var(--font-heading);
   font-size: .72rem;
@@ -2737,6 +2753,9 @@ h1, h2, h3, h4 {
   border-color: var(--ink);
   color: var(--on-ink);
 }
+.package-option.is-sold {
+  opacity: .58;
+}
 .package-option-title {
   font-family: var(--font-heading);
   font-size: .84rem;
@@ -2789,11 +2808,87 @@ h1, h2, h3, h4 {
   background: var(--surface-subtle);
 }
 .variant-card-media {
+  position: relative;
   aspect-ratio: 1 / 1;
   width: 100%;
   overflow: hidden;
   background: var(--surface-muted);
   display: block;
+}
+.variant-card.is-sold .variant-card-media img,
+.variant-card.is-sold .variant-card-media svg {
+  opacity: .45;
+  filter: grayscale(40%);
+}
+.variant-sold-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 3px 8px;
+  background: rgba(253, 241, 241, 0.96);
+  border: 1px solid var(--danger-border);
+  color: var(--danger);
+  font-family: var(--font-heading);
+  font-size: .64rem;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.variant-card-stock {
+  font-family: var(--font-heading);
+  font-size: .68rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-top: 1px;
+}
+.cart-stock-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--r-sm);
+  color: var(--danger);
+  font-size: .8rem;
+  font-weight: 500;
+}
+.stock-checkout-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.stock-alert-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+.stock-alert-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--danger-border);
+  font-size: .84rem;
+}
+.stock-alert-actions .button {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: .78rem;
+}
+.summary-line-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 .variant-card-media svg,
 .variant-card-media img {

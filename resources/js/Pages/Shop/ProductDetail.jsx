@@ -5,7 +5,7 @@ import { ProductImage } from '../../Components/Motif.jsx'
 import ProductCard from '../../Components/ProductCard.jsx'
 import SectionTitle from '../../Components/SectionTitle.jsx'
 import SizeGuideModal from '../../Components/SizeGuideModal.jsx'
-import { addToCart, MAX_QTY } from '../../Lib/cart.js'
+import { addToCart, lineKey, MAX_QTY, readCart } from '../../Lib/cart.js'
 import { formatRupiah } from '../../Lib/format.js'
 import { makeT, readLang } from '../../Lib/i18n.js'
 import { waLink } from '../../Lib/whatsapp.js'
@@ -52,40 +52,38 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
     [product.variants]
   )
 
-  const [variantIdx, setVariantIdx] = useState(() => {
-    if (!variants.length || typeof window === 'undefined') return 0
-    const param = new URLSearchParams(window.location.search).get('varian')
-    if (!param) return 0
-    const needle = param.toLowerCase()
-    const found = variants.findIndex(
-      (v) =>
-        String(v.full_name || '').toLowerCase() === needle ||
-        String(v.name || '').toLowerCase() === needle
-    )
-    return found >= 0 ? found : 0
-  })
+  const pickInitialVariant = (list) => {
+    if (!list.length) return 0
+    if (typeof window !== 'undefined') {
+      const param = new URLSearchParams(window.location.search).get('varian')
+      if (param) {
+        const needle = param.toLowerCase()
+        const found = list.findIndex(
+          (v) =>
+            String(v.full_name || '').toLowerCase() === needle ||
+            String(v.name || '').toLowerCase() === needle
+        )
+        if (found >= 0) return found
+      }
+    }
+    const firstInStock = list.findIndex((v) => typeof v.stok !== 'number' || v.stok > 0)
+    return firstInStock >= 0 ? firstInStock : 0
+  }
+
+  const [variantIdx, setVariantIdx] = useState(() => pickInitialVariant(variants))
   const [size, setSize] = useState('')
   const [qty, setQty] = useState(1)
   const [sizeModalOpen, setSizeModalOpen] = useState(false)
   const [sizeWarn, setSizeWarn] = useState(false)
+  const [stockWarn, setStockWarn] = useState('')
   const [added, setAdded] = useState(false)
   const addedTimer = useRef(null)
 
   useEffect(() => () => clearTimeout(addedTimer.current), [])
 
   useEffect(() => {
-    setVariantIdx(() => {
-      if (!variants.length || typeof window === 'undefined') return 0
-      const param = new URLSearchParams(window.location.search).get('varian')
-      if (!param) return 0
-      const needle = param.toLowerCase()
-      const found = variants.findIndex(
-        (v) =>
-          String(v.full_name || '').toLowerCase() === needle ||
-          String(v.name || '').toLowerCase() === needle
-      )
-      return found >= 0 ? found : 0
-    })
+    setVariantIdx(pickInitialVariant(variants))
+    setStockWarn('')
   }, [product.id, variants])
 
   useEffect(() => {
@@ -118,10 +116,13 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
       const prices = g.items.map((v) =>
         typeof v.harga === 'number' && v.harga > 0 ? v.harga : product.harga
       )
+      const availCount = g.items.filter((v) => typeof v.stok !== 'number' || v.stok > 0).length
       return {
         ...g,
         minPrice: Math.min(...prices),
         maxPrice: Math.max(...prices),
+        availCount,
+        allSoldOut: availCount === 0,
       }
     })
   }, [variants, product.harga, isEn])
@@ -166,9 +167,17 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
 
   const hasSizes =
     typeof product.has_sizes === 'boolean' ? product.has_sizes : product.kategori === 'pakaian'
-  const availableStock = typeof product.stok === 'number' ? product.stok : MAX_QTY
+  const availableStock =
+    activeVariant && typeof activeVariant.stok === 'number'
+      ? Math.max(0, activeVariant.stok)
+      : (typeof product.stok === 'number' ? Math.max(0, product.stok) : MAX_QTY)
   const maxAllowed = Math.max(1, Math.min(MAX_QTY, availableStock))
   const isOutOfStock = availableStock <= 0
+
+  useEffect(() => {
+    setQty((q) => Math.max(1, Math.min(q, maxAllowed)))
+    setStockWarn('')
+  }, [variantIdx, maxAllowed])
   const categoryLabel =
     isEn && ['kain', 'pakaian', 'aksesoris'].includes(product.kategori)
       ? t(product.kategori)
@@ -191,12 +200,33 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
   const activeVisiblePos = visibleVariants.findIndex((v) => v._idx === variantIdx)
 
   const handleAdd = (goCheckout = false) => {
-    if (isOutOfStock) return
+    if (isOutOfStock) {
+      setStockWarn(
+        isEn
+          ? 'Sorry, this motif is currently out of stock.'
+          : 'Maaf, stok motif ini sedang habis.'
+      )
+      return
+    }
     if (hasSizes && !size) {
       setSizeWarn(true)
       return
     }
     setSizeWarn(false)
+
+    const existingCart = readCart()
+    const targetKey = lineKey(product.id, hasSizes ? size : '', activeVariantLabel)
+    const inCartQty = existingCart.find((i) => i.k === targetKey)?.qty || 0
+    if (inCartQty + qty > availableStock) {
+      setStockWarn(
+        isEn
+          ? `Only ${availableStock} pcs available (${inCartQty} pcs already in your cart).`
+          : `Stok tersisa ${availableStock} pcs (${inCartQty} pcs sudah ada di keranjang Anda).`
+      )
+      return
+    }
+
+    setStockWarn('')
     addToCart(product.id, qty, hasSizes ? size : '', product, activeVariantLabel)
     if (goCheckout) {
       router.visit('/checkout')
@@ -284,7 +314,11 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
 
             <p className="stock-line">
               {isOutOfStock ? (
-                <span className="status status-batal">{t('out_of_stock')}</span>
+                <span className="status status-batal">
+                  {activeVariant
+                    ? (isEn ? 'This motif is out of stock' : 'Stok motif ini habis')
+                    : t('out_of_stock')}
+                </span>
               ) : (
                 <span className="stock-ok">
                   {t('in_stock')} · {availableStock} pcs
@@ -317,16 +351,19 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
                         type="button"
                         role="radio"
                         aria-checked={selected}
-                        className={`package-option${selected ? ' active' : ''}`}
+                        className={`package-option${selected ? ' active' : ''}${g.allSoldOut ? ' is-sold' : ''}`}
                         onClick={() => {
                           if (!selected && g.items.length > 0) {
-                            setVariantIdx(g.items[0]._idx)
+                            const firstAvail = g.items.find((it) => typeof it.stok !== 'number' || it.stok > 0)
+                            setVariantIdx((firstAvail || g.items[0])._idx)
                           }
                         }}
                       >
                         <span className="package-option-title">{g.label}</span>
                         <span className="package-option-meta">
-                          {priceText} · {g.items.length} {t('motif_options')}
+                          {g.allSoldOut
+                            ? `${priceText} · ${t('out_of_stock')}`
+                            : `${priceText} · ${g.items.length} ${t('motif_options')}`}
                         </span>
                       </button>
                     )
@@ -358,6 +395,8 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
                   {visibleVariants.map((v) => {
                     const selected = v._idx === variantIdx
                     const vPrice = typeof v.harga === 'number' && v.harga > 0 ? v.harga : product.harga
+                    const vHasOwnStock = typeof v.stok === 'number'
+                    const vSoldOut = vHasOwnStock ? v.stok <= 0 : (typeof product.stok === 'number' && product.stok <= 0)
                     const previewProd = {
                       ...product,
                       motif: v.motif || product.motif,
@@ -371,11 +410,12 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
                         type="button"
                         role="radio"
                         aria-checked={selected}
-                        className={`variant-card${selected ? ' active' : ''}`}
+                        className={`variant-card${selected ? ' active' : ''}${vSoldOut ? ' is-sold' : ''}`}
                         onClick={() => setVariantIdx(v._idx)}
                       >
                         <span className="variant-card-media">
                           <ProductImage product={previewProd} />
+                          {vSoldOut && <span className="variant-sold-badge">{t('out_of_stock')}</span>}
                         </span>
                         <span className="variant-card-body">
                           {!hasMultiplePackages && v.tipe && (
@@ -384,6 +424,11 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
                           <span className="variant-card-name">{v.name}</span>
                           {hasVaryingPricesInVisible && (
                             <span className="variant-card-price">{formatRupiah(vPrice)}</span>
+                          )}
+                          {vHasOwnStock && !vSoldOut && (
+                            <span className="variant-card-stock">
+                              {isEn ? `${v.stok} left` : `Stok ${v.stok}`}
+                            </span>
                           )}
                         </span>
                       </button>
@@ -426,12 +471,24 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
             <div className="option-row">
               <span className="option-label">{t('qty')}</span>
               <div className="quantity">
-                <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label={isEn ? 'Decrease' : 'Kurangi'} disabled={isOutOfStock}>−</button>
+                <button type="button" onClick={() => { setQty((q) => Math.max(1, q - 1)); setStockWarn('') }} aria-label={isEn ? 'Decrease' : 'Kurangi'} disabled={isOutOfStock}>−</button>
                 <span>{qty}</span>
-                <button type="button" onClick={() => setQty((q) => Math.min(maxAllowed, q + 1))} aria-label={isEn ? 'Increase' : 'Tambah'} disabled={isOutOfStock || qty >= maxAllowed}>+</button>
+                <button type="button" onClick={() => { setQty((q) => Math.min(maxAllowed, q + 1)); setStockWarn('') }} aria-label={isEn ? 'Increase' : 'Tambah'} disabled={isOutOfStock || qty >= maxAllowed}>+</button>
               </div>
-              {!isOutOfStock && qty >= maxAllowed && <span className="qty-note">{t('qty_max')}</span>}
+              {!isOutOfStock && qty >= maxAllowed && (
+                <span className="qty-note">
+                  {availableStock < MAX_QTY
+                    ? (isEn ? `Remaining stock: ${availableStock} pcs` : `Maks. sesuai stok tersisa (${availableStock} pcs)`)
+                    : t('qty_max')}
+                </span>
+              )}
             </div>
+
+            {stockWarn && (
+              <p className="error" role="alert" style={{ marginBottom: 14 }}>
+                {stockWarn}
+              </p>
+            )}
 
             <div className="detail-buy">
               <button

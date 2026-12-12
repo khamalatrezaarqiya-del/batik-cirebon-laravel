@@ -759,4 +759,75 @@ class ShopTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Tanpa Pola Kemeja (Sarung &amp; Selendang) - Motif 2', false);
     }
+
+    public function test_per_variant_stock_blocks_sold_out_decrements_independently_and_restores_on_cancel(): void
+    {
+        $cat = Category::firstOrCreate(['slug' => 'kain'], ['nama' => 'Kain']);
+
+        $sarimbit = Product::create([
+            'category_id' => $cat->id,
+            'nama' => 'SARIMBIT STOK PER MOTIF',
+            'harga' => 650_000,
+            'stok' => 0,
+            'is_active' => true,
+            'variants' => [
+                ['name' => 'Motif 1', 'tipe' => 'Sarung & Selendang', 'harga' => 650_000, 'stok' => 2],
+                ['name' => 'Motif 2', 'tipe' => 'Sarung & Selendang', 'harga' => 650_000, 'stok' => 0],
+                ['name' => 'Motif 3', 'tipe' => 'Tanpa Pola Kemeja', 'harga' => 550_000, 'stok' => 3],
+            ],
+        ]);
+
+        // Total stok produk otomatis tersinkron ke jumlah semua motif (2 + 0 + 3 = 5)
+        $this->assertSame(5, $sarimbit->fresh()->stok);
+
+        // 1. Motif 2 (stok 0 / habis) ditolak saat checkout dengan peringatan jelas
+        $this->post('/checkout', [
+            'recipient_name' => 'Ani',
+            'phone' => '081234567890',
+            'shipping_address' => 'Jl. Trusmi Kulon No. 5, Cirebon',
+            'payment_method' => 'transfer',
+            'items' => [
+                ['product_id' => $sarimbit->id, 'variant' => 'Sarung & Selendang - Motif 2', 'qty' => 1],
+            ],
+        ])->assertSessionHasErrors('items');
+
+        // 2. Motif 1 (stok 2) ditolak jika memesan 3 pcs
+        $this->post('/checkout', [
+            'recipient_name' => 'Ani',
+            'phone' => '081234567890',
+            'shipping_address' => 'Jl. Trusmi Kulon No. 5, Cirebon',
+            'payment_method' => 'transfer',
+            'items' => [
+                ['product_id' => $sarimbit->id, 'variant' => 'Sarung & Selendang - Motif 1', 'qty' => 3],
+            ],
+        ])->assertSessionHasErrors('items');
+
+        // 3. Memesan 2 pcs Motif 1 berhasil -> hanya Motif 1 yang berkurang ke 0, Motif 3 tetap 3
+        $this->post('/checkout', [
+            'recipient_name' => 'Ani',
+            'phone' => '081234567890',
+            'shipping_address' => 'Jl. Trusmi Kulon No. 5, Cirebon',
+            'payment_method' => 'transfer',
+            'items' => [
+                ['product_id' => $sarimbit->id, 'variant' => 'Sarung & Selendang - Motif 1', 'qty' => 2],
+            ],
+        ])->assertRedirect();
+
+        $sarimbit->refresh();
+        $variants = $sarimbit->normalizedVariants();
+        $this->assertSame(0, $variants[0]['stok']);
+        $this->assertSame(0, $variants[1]['stok']);
+        $this->assertSame(3, $variants[2]['stok']);
+        $this->assertSame(3, $sarimbit->stok);
+
+        // 4. Saat pesanan dibatalkan, stok Motif 1 kembali ke 2 dan total kembali ke 5
+        $order = Order::latest('id')->firstOrFail();
+        $order->update(['status' => 'batal']);
+
+        $sarimbit->refresh();
+        $variantsAfterCancel = $sarimbit->normalizedVariants();
+        $this->assertSame(2, $variantsAfterCancel[0]['stok']);
+        $this->assertSame(3, $variantsAfterCancel[2]['stok']);
+        $this->assertSame(5, $sarimbit->stok);
+    }
 }

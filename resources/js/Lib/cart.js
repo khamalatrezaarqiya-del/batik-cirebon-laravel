@@ -53,6 +53,15 @@ export function resolveLinePrice(product, variantName = '') {
   return typeof product?.harga === 'number' ? product.harga : 0
 }
 
+export function resolveVariantStock(product, variantName = '') {
+  if (!product) return MAX_QTY
+  const matched = resolveVariantForProduct(product, variantName)
+  if (matched && typeof matched.stok === 'number') {
+    return Math.max(0, matched.stok)
+  }
+  return typeof product.stok === 'number' ? Math.max(0, product.stok) : MAX_QTY
+}
+
 export function readCart() {
   try {
     const raw = localStorage.getItem(KEY)
@@ -87,12 +96,28 @@ export function addToCart(id, qty = 1, size = '', product = null, variant = '') 
   const k = lineKey(id, size, cleanVariant)
   const display = product ? resolveVariantDisplay(product, cleanVariant) : null
   const unitPrice = product ? resolveLinePrice(product, cleanVariant) : null
+  const availableStock = product ? resolveVariantStock(product, cleanVariant) : MAX_QTY
+  const maxForItem = Math.min(MAX_QTY, availableStock)
+
+  let lang = 'id'
+  try { lang = localStorage.getItem('batik_lang') || 'id' } catch { /* ignore */ }
+  const isEn = lang === 'en'
+
+  if (product && availableStock <= 0) {
+    notifyToast(
+      isEn
+        ? `Sorry, ${product.nama}${cleanVariant ? ` (${cleanVariant})` : ''} is out of stock.`
+        : `Maaf, stok ${product.nama}${cleanVariant ? ` (${cleanVariant})` : ''} sedang habis.`
+    )
+    return cart
+  }
 
   const meta = product
     ? {
         nama: product.nama,
         slug: product.slug,
         harga: unitPrice,
+        stok: availableStock,
         motif: display.motif,
         c1: display.c1,
         c2: display.c2,
@@ -102,19 +127,24 @@ export function addToCart(id, qty = 1, size = '', product = null, variant = '') 
     : null
 
   const found = cart.find((i) => i.k === k)
+  const existingQty = found ? found.qty : 0
+  const cappedQty = Math.min(existingQty + qty, maxForItem)
+  const hitStockCap = product && existingQty + qty > availableStock
+
   const next = found
-    ? cart.map((i) => (i.k === k ? { ...i, qty: Math.min(i.qty + qty, MAX_QTY), meta: meta || i.meta } : i))
-    : [...cart, { k, id, size, variant: cleanVariant, qty: Math.min(qty, MAX_QTY), ...(meta ? { meta } : {}) }]
+    ? cart.map((i) => (i.k === k ? { ...i, qty: cappedQty, meta: meta || i.meta } : i))
+    : [...cart, { k, id, size, variant: cleanVariant, qty: Math.min(qty, maxForItem), ...(meta ? { meta } : {}) }]
 
   writeCart(next)
   if (product?.nama) {
-    let lang = 'id'
-    try { lang = localStorage.getItem('batik_lang') || 'id' } catch { /* ignore */ }
-    const isEn = lang === 'en'
     const labelParts = [cleanVariant, size].filter(Boolean).join(', ')
     const suffix = labelParts ? ` (${labelParts})` : ''
     notifyToast(
-      isEn
+      hitStockCap
+        ? isEn
+          ? `${product.nama}${suffix} adjusted to remaining stock (${availableStock} pcs).`
+          : `Stok ${product.nama}${suffix} tersisa ${availableStock} pcs (jumlah disesuaikan).`
+        : isEn
         ? `${product.nama}${suffix} added to your cart.`
         : `${product.nama}${suffix} ditambahkan ke keranjang.`,
       {
@@ -130,7 +160,21 @@ export function addToCart(id, qty = 1, size = '', product = null, variant = '') 
 export function changeQty(k, delta) {
   return writeCart(
     readCart()
-      .map((i) => (i.k === k ? { ...i, qty: Math.min(i.qty + delta, MAX_QTY) } : i))
+      .map((i) => {
+        if (i.k !== k) return i
+        const stockCap = typeof i.meta?.stok === 'number' ? Math.min(MAX_QTY, Math.max(0, i.meta.stok)) : MAX_QTY
+        const maxCap = delta > 0 ? Math.max(i.qty, stockCap) : MAX_QTY
+        return { ...i, qty: Math.min(i.qty + delta, maxCap) }
+      })
+      .filter((i) => i.qty > 0),
+  )
+}
+
+export function setQty(k, nextQty) {
+  const safe = Math.min(MAX_QTY, Math.max(0, Math.floor(Number(nextQty) || 0)))
+  return writeCart(
+    readCart()
+      .map((i) => (i.k === k ? { ...i, qty: safe } : i))
       .filter((i) => i.qty > 0),
   )
 }
@@ -201,6 +245,7 @@ export async function syncCartFromServer() {
           nama: fresh.nama,
           slug: fresh.slug,
           harga: resolveLinePrice(fresh, canonicalVariant),
+          stok: resolveVariantStock(fresh, canonicalVariant),
           motif: display.motif,
           c1: display.c1,
           c2: display.c2,
@@ -213,6 +258,7 @@ export async function syncCartFromServer() {
           item.k !== nextKey ||
           !item.meta ||
           item.meta.harga !== nextMeta.harga ||
+          item.meta.stok !== nextMeta.stok ||
           item.meta.nama !== nextMeta.nama ||
           item.meta.slug !== nextMeta.slug ||
           item.meta.foto !== nextMeta.foto

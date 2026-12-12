@@ -11,6 +11,8 @@ import {
   removeItem,
   resolveLinePrice,
   resolveVariantDisplay,
+  resolveVariantStock,
+  setQty,
 } from '../../Lib/cart.js'
 import { formatRupiah } from '../../Lib/format.js'
 import { makeT, readLang } from '../../Lib/i18n.js'
@@ -51,6 +53,7 @@ export default function Cart({ products = [] }) {
       if (!p) return null
       const unitPrice = resolveLinePrice(p, i.variant)
       const display = resolveVariantDisplay(p, i.variant)
+      const availableStock = resolveVariantStock(p, i.variant)
       return {
         ...p,
         ...display,
@@ -58,11 +61,15 @@ export default function Cart({ products = [] }) {
         size: i.size,
         variant: i.variant || '',
         qty: i.qty,
+        availableStock,
+        stockInsufficient: availableStock <= 0 || i.qty > availableStock,
         unitPrice,
         lineTotal: unitPrice * i.qty,
       }
     })
     .filter(Boolean)
+
+  const stockIssues = items.filter((i) => i.stockInsufficient)
 
   const total = items.reduce((s, i) => s + i.lineTotal, 0)
   const totalQty = items.reduce((s, i) => s + i.qty, 0)
@@ -118,17 +125,58 @@ export default function Cart({ products = [] }) {
                       {item.size && <span className="drawer-pill">{t('size_label')} {item.size}</span>}
                       <span className="muted-text">{formatRupiah(item.unitPrice)} / pcs</span>
                     </div>
+                    {item.stockInsufficient && (
+                      <div className="cart-stock-alert" role="alert">
+                        <span>
+                          {item.availableStock <= 0
+                            ? (isEn ? 'This motif is out of stock.' : 'Stok motif ini sedang habis.')
+                            : (isEn
+                                ? `Insufficient stock (only ${item.availableStock} pcs left).`
+                                : `Stok tidak mencukupi (tersisa ${item.availableStock} pcs).`)}
+                        </span>
+                        {item.availableStock > 0 ? (
+                          <button
+                            type="button"
+                            className="text-link inline-btn"
+                            onClick={() => setCart(setQty(item.key, item.availableStock))}
+                          >
+                            {isEn ? `Set to ${item.availableStock} pcs` : `Sesuaikan ke ${item.availableStock} pcs`}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="text-link inline-btn"
+                            onClick={() => setCart(removeItem(item.key))}
+                          >
+                            {t('remove')}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="cart-item-controls">
                     <div className="quantity">
                       <button type="button" onClick={() => setCart(changeQty(item.key, -1))} aria-label="Kurangi">−</button>
                       <span>{item.qty}</span>
-                      <button type="button" onClick={() => setCart(changeQty(item.key, 1))} aria-label="Tambah" disabled={item.qty >= MAX_QTY}>+</button>
+                      <button
+                        type="button"
+                        onClick={() => setCart(changeQty(item.key, 1))}
+                        aria-label="Tambah"
+                        disabled={item.qty >= Math.min(MAX_QTY, item.availableStock)}
+                      >
+                        +
+                      </button>
                     </div>
                     <strong className="price">{formatRupiah(item.lineTotal)}</strong>
                     <button type="button" className="remove" onClick={() => setCart(removeItem(item.key))}>{t('remove')}</button>
                   </div>
-                  {item.qty >= MAX_QTY && <span className="qty-note">{t('qty_max')}</span>}
+                  {!item.stockInsufficient && item.qty >= Math.min(MAX_QTY, item.availableStock) && (
+                    <span className="qty-note">
+                      {item.availableStock < MAX_QTY
+                        ? (isEn ? `Max available: ${item.availableStock} pcs` : `Maks. stok tersisa: ${item.availableStock} pcs`)
+                        : t('qty_max')}
+                    </span>
+                  )}
                 </div>
               )
             })}
@@ -150,7 +198,20 @@ export default function Cart({ products = [] }) {
               <strong>{formatRupiah(total)}</strong>
             </p>
             <small>{t('shipping_note')}</small>
-            <Link className="button button-lg" href="/checkout" style={{ marginTop: 8 }}>{t('checkout')}</Link>
+            {stockIssues.length > 0 && (
+              <div className="error" role="alert" style={{ marginTop: 8, marginBottom: 4 }}>
+                {isEn
+                  ? 'Please adjust or remove out-of-stock items before checking out.'
+                  : 'Sesuaikan jumlah atau hapus item yang stoknya habis/tidak mencukupi sebelum checkout.'}
+              </div>
+            )}
+            {stockIssues.length > 0 ? (
+              <button type="button" className="button button-lg" disabled style={{ marginTop: 8 }}>
+                {t('checkout')}
+              </button>
+            ) : (
+              <Link className="button button-lg" href="/checkout" style={{ marginTop: 8 }}>{t('checkout')}</Link>
+            )}
             <Link className="button ghost" href="/katalog">{t('continue_shopping')}</Link>
           </aside>
         </div>

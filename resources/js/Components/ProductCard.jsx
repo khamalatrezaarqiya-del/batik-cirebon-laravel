@@ -9,17 +9,29 @@ export default function ProductCard({
   addToCart,
   index = 0,
 }) {
+  const variants = Array.isArray(product.variants) ? product.variants : []
   const [done, setDone] = useState(false)
-  const [activeIdx, setActiveIdx] = useState(0)
+  const [activeIdx, setActiveIdx] = useState(() => {
+    const firstAvail = variants.findIndex((v) => typeof v.stok !== 'number' || v.stok > 0)
+    return firstAvail >= 0 ? firstAvail : 0
+  })
   const [pickedVariant, setPickedVariant] = useState(false)
   const timer = useRef(null)
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  const variants = Array.isArray(product.variants) ? product.variants : []
   const hasMultipleVariants = variants.length > 1
   const hasVariantPhotos = variants.some((v) => Boolean(v.foto))
   const activeVariant = variants[activeIdx] || variants[0] || null
+
+  const activeVariantStock =
+    activeVariant && typeof activeVariant.stok === 'number'
+      ? activeVariant.stok
+      : (typeof product.stok === 'number' ? product.stok : 99)
+
+  const allVariantsSoldOut =
+    variants.length > 0 &&
+    variants.every((v) => typeof v.stok === 'number' && v.stok <= 0)
 
   const displayProduct = activeVariant
     ? {
@@ -44,7 +56,10 @@ export default function ProductCard({
     ? `/produk/${product.slug}?varian=${encodeURIComponent(activeVariantKey)}`
     : `/produk/${product.slug}`
 
-  const isOutOfStock = typeof product.stok === 'number' && product.stok <= 0
+  const isOutOfStock =
+    allVariantsSoldOut ||
+    (typeof product.stok === 'number' && product.stok <= 0) ||
+    activeVariantStock <= 0
   const showBest = !isOutOfStock && Boolean(product.is_best_seller)
   const showNew = !isOutOfStock && Boolean(product.is_new)
   const needsSize =
@@ -121,19 +136,21 @@ export default function ProductCard({
           <div className="card-swatches" role="group" aria-label={product.nama}>
             {variants.slice(0, 5).map((v, idx) => {
               const selected = idx === activeIdx
+              const vSold = typeof v.stok === 'number' && v.stok <= 0
               const thumbSrc = v.foto || (idx === 0 ? product.foto : null)
               const usePhotoThumb = hasVariantPhotos && Boolean(thumbSrc)
+              const swTitle = `${v.tipe ? `${v.tipe} · ` : ''}${v.name}${vSold ? ` (${t('out_of_stock')})` : ''}`
               return (
                 <button
                   key={`${v.name}-${idx}`}
                   type="button"
-                  className={`card-swatch${usePhotoThumb ? ' is-photo' : ''}${selected ? ' active' : ''}`}
+                  className={`card-swatch${usePhotoThumb ? ' is-photo' : ''}${selected ? ' active' : ''}${vSold ? ' is-sold' : ''}`}
                   style={{
                     '--sw-c1': v.c1 || product.c1 || '#525252',
                     '--sw-c2': v.c2 || product.c2 || '#d4d4d1',
                   }}
-                  title={v.tipe ? `${v.tipe} · ${v.name}` : v.name}
-                  aria-label={v.name}
+                  title={swTitle}
+                  aria-label={swTitle}
                   aria-pressed={selected}
                   onMouseEnter={() => {
                     setActiveIdx(idx)

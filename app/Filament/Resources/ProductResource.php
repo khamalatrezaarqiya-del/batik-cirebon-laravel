@@ -121,6 +121,10 @@ class ProductResource extends Resource
                                 ->addActionLabel('Tambah Varian / Peruntukan')
                                 ->itemLabel(function (array $state): ?string {
                                     $price = isset($state['harga']) ? (int) preg_replace('/\D/', '', (string) $state['harga']) : 0;
+                                    $hasStok = array_key_exists('stok', $state) && $state['stok'] !== null && $state['stok'] !== '';
+                                    $stokLabel = $hasStok
+                                        ? ((int) $state['stok'] <= 0 ? 'Habis' : 'Stok '.(int) $state['stok'])
+                                        : null;
                                     $photoCount = is_array($state['photos'] ?? null)
                                         ? count(array_filter($state['photos']))
                                         : (filled($state['foto'] ?? null) ? 1 : 0);
@@ -128,6 +132,7 @@ class ProductResource extends Resource
                                         filled($state['tipe'] ?? null) ? trim((string) $state['tipe']) : null,
                                         filled($state['name'] ?? null) ? trim((string) $state['name']) : null,
                                         $price > 0 ? 'Rp '.number_format($price, 0, ',', '.') : null,
+                                        $stokLabel,
                                         $photoCount > 1 ? "{$photoCount} foto" : null,
                                     ]);
 
@@ -153,6 +158,14 @@ class ProductResource extends Resource
                                             return $num > 0 ? $num : null;
                                         }),
 
+                                    Forms\Components\TextInput::make('stok')
+                                        ->label('Stok per Motif')
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->placeholder('Ikut stok utama')
+                                        ->nullable()
+                                        ->helperText('Isi 0 jika motif habis.'),
+
                                     Forms\Components\TextInput::make('name')
                                         ->label('Nama Motif (Opsional)')
                                         ->placeholder('Kosongkan = Motif 1, 2, dst.')
@@ -177,7 +190,7 @@ class ProductResource extends Resource
                                         ->maxSize(2048)
                                         ->imagePreviewHeight('96')
                                         ->fetchFileInformation(false)
-                                        ->helperText('Tarik 1 atau banyak foto sekaligus untuk peruntukan ini. Saat disimpan, tiap foto otomatis menjadi 1 pilihan motif.')
+                                        ->helperText('Tarik 1 atau banyak foto sekaligus untuk peruntukan ini. Saat disimpan, tiap foto otomatis menjadi 1 pilihan motif dengan stok di atas.')
                                         ->columnSpanFull(),
 
                                     Forms\Components\Hidden::make('motif'),
@@ -186,7 +199,7 @@ class ProductResource extends Resource
                                     Forms\Components\Hidden::make('c1'),
                                     Forms\Components\Hidden::make('c2'),
                                 ])
-                                ->columns(3),
+                                ->columns(2),
                         ]),
                 ])->columnSpan(['lg' => 2]),
 
@@ -204,11 +217,12 @@ class ProductResource extends Resource
                                 ->dehydrateStateUsing(fn ($state) => (int) preg_replace('/\D/', '', (string) $state)),
 
                             Forms\Components\TextInput::make('stok')
-                                ->label('Stok')
+                                ->label('Stok Utama / Total')
                                 ->numeric()
                                 ->minValue(0)
                                 ->default(10)
-                                ->required(),
+                                ->required()
+                                ->helperText('Jika tiap motif diisi stok sendiri, angka ini otomatis mengikuti total semua motif.'),
 
                             Forms\Components\Toggle::make('is_active')
                                 ->label('Tayangkan di Web')
@@ -541,6 +555,8 @@ class ProductResource extends Resource
             $rawName = trim((string) ($item['name'] ?? ''));
             $priceNum = isset($item['harga']) ? (int) preg_replace('/\D/', '', (string) $item['harga']) : 0;
             $harga = $priceNum > 0 ? $priceNum : null;
+            $hasStok = array_key_exists('stok', $item) && $item['stok'] !== null && $item['stok'] !== '';
+            $stok = $hasStok ? max(0, (int) $item['stok']) : null;
             $deskripsi = filled($item['deskripsi'] ?? null) ? trim((string) $item['deskripsi']) : null;
             $motif = filled($item['motif'] ?? null) ? (string) $item['motif'] : $defaultMotif;
             $bahan = filled($item['bahan'] ?? null) ? (string) $item['bahan'] : null;
@@ -575,6 +591,7 @@ class ProductResource extends Resource
                     'c2' => $c2,
                     'foto' => null,
                     'harga' => $harga,
+                    'stok' => $stok,
                 ];
 
                 continue;
@@ -593,6 +610,7 @@ class ProductResource extends Resource
                     'c2' => $c2,
                     'foto' => $photos[0],
                     'harga' => $harga,
+                    'stok' => $stok,
                 ];
 
                 continue;
@@ -613,6 +631,7 @@ class ProductResource extends Resource
                     'c2' => $c2,
                     'foto' => $photoPath,
                     'harga' => $harga,
+                    'stok' => $stok,
                 ];
             }
         }
