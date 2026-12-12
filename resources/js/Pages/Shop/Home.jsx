@@ -135,10 +135,46 @@ export default function Home({ featured = [], newest = [], categories = [], hero
         },
       ]
 
+  const marqueeItems =
+    lang === 'en'
+      ? [
+          'Panembahan, Cirebon',
+          'Mega Mendung',
+          'Singaan',
+          'Hand-Drawn Batik',
+          'Copper Stamped',
+          'Viscose · Doby · Cotton · ATBM',
+          'Retail & Wholesale B2B',
+        ]
+      : [
+          'Panembahan, Cirebon',
+          'Mega Mendung',
+          'Singaan',
+          'Batik Tulis Murni',
+          'Batik Cap Tembaga',
+          'Viscose · Doby · Katun · ATBM',
+          'Ritel dan Grosir B2B',
+        ]
+
   return (
     <ShopLayout overlayHeader>
       {/* Section 1: Full-Bleed 16:9 Editorial Hero Campaign Slider (5s Autoplay) */}
       <HeroCarousel lang={lang} slides={heroSlides} />
+
+      {/* Subtle Kinetic Heritage Ticker Strip */}
+      <div className="heritage-marquee" aria-hidden="true">
+        <div className="heritage-marquee-track">
+          {[0, 1].map((dup) => (
+            <div className="heritage-marquee-group" key={dup}>
+              {marqueeItems.map((item) => (
+                <span className="heritage-marquee-item" key={`${dup}-${item}`}>
+                  {item}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* Section 2: Centered Editorial Category Lookbook Trio */}
       <section className="section home-band">

@@ -352,4 +352,34 @@ class ShopTest extends TestCase
             ->assertSee($order->order_code)
             ->assertSee('Nominal DP 50%');
     }
+
+    public function test_seasonal_event_admin_controls_sync_and_sanitize_urls(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        // Halaman admin Event & Hari Besar hanya dapat diakses admin
+        $this->get('/admin/event-hari-besar')->assertRedirect();
+        $this->actingAs($admin, 'admin')
+            ->get('/admin/event-hari-besar')
+            ->assertStatus(200)
+            ->assertSee('Overlay Event &amp; Hari Besar', false);
+
+        // Aktifkan preset Ramadan + cek sanitasi URL berbahaya
+        \App\Models\SiteSetting::setValue('event_enabled', '1');
+        \App\Models\SiteSetting::setValue('event_preset', 'ramadan');
+        \App\Models\SiteSetting::setValue('event_particles', '1');
+        \App\Models\SiteSetting::setValue('event_ribbon', '1');
+        \App\Models\SiteSetting::setValue('event_modal', '1');
+        \App\Models\SiteSetting::setValue('event_cta_url', 'javascript:alert(1)');
+
+        $resolved = \App\Support\SeasonalEventConfig::current();
+        $this->assertTrue($resolved['enabled']);
+        $this->assertSame('ramadan', $resolved['preset']);
+        $this->assertSame('/katalog', $resolved['cta_url']);
+
+        // Pastikan prop seasonalEvent langsung tersinkron ke halaman toko web
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('&quot;seasonalEvent&quot;:{&quot;enabled&quot;:true,&quot;preset&quot;:&quot;ramadan&quot;', false);
+    }
 }

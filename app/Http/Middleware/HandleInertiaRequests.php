@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Category;
 use App\Models\SiteSetting;
+use App\Support\SeasonalEventConfig;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -30,6 +31,7 @@ class HandleInertiaRequests extends Middleware
                 ->orderBy('id')
                 ->get(['id', 'slug', 'nama']),
             'storeWhatsapp' => fn () => SiteSetting::getValue('admin_whatsapp', ''),
+            'seasonalEvent' => fn () => SeasonalEventConfig::current(),
         ];
     }
 }

@@ -5,6 +5,7 @@ import { readCart, syncCartFromServer } from '../Lib/cart.js'
 import { makeT, readLang, writeLang } from '../Lib/i18n.js'
 import Toast from '../Components/Toast.jsx'
 import CartDrawer from '../Components/CartDrawer.jsx'
+import { SeasonalEventAtmosphere, SeasonalEventRibbon } from '../Components/SeasonalEventOverlay.jsx'
 
 const TITLES = {
   '': 'nav_home',
@@ -60,6 +61,8 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
   const { url, props } = usePage()
   const auth = props?.auth?.user || null
   const storeWhatsapp = props?.storeWhatsapp || ''
+  const seasonalEvent = props?.seasonalEvent || null
+  const progressBarRef = useRef(null)
   const navCategories = props?.navCategories?.length
     ? props.navCategories
     : [
@@ -133,6 +136,31 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
     }
     document.addEventListener('visibilitychange', onVisibility)
     return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [path])
+
+  // Subtle hairline scroll progress bar (GPU scaleX, passive listener)
+  useEffect(() => {
+    let raf = 0
+    const update = () => {
+      raf = 0
+      const el = progressBarRef.current
+      if (!el) return
+      const doc = document.documentElement
+      const max = doc.scrollHeight - window.innerHeight
+      const ratio = max > 24 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+      el.style.transform = `scaleX(${ratio})`
+    }
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
   }, [path])
 
   // Header transparan menyatu dengan slider di beranda; berubah menjadi header solid saat slider tergeser ke bawah
@@ -217,6 +245,10 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
       <header
         className={`hdr${overlayHeader ? ' hdr-home' : ''}${isOverlayFloating ? ' hdr-transparent' : ' scrolled'}${menuOpen ? ' open' : ''}`}
       >
+        <div className="scroll-progress" aria-hidden="true">
+          <span ref={progressBarRef} className="scroll-progress-bar" />
+        </div>
+        <SeasonalEventRibbon event={seasonalEvent} lang={lang} />
         <div className="hdr-inner">
           <button
             type="button"
@@ -380,6 +412,7 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
 
       <CartDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} cart={cart} t={t} lang={lang} />
       <Toast onOpenCart={() => setDrawerOpen(true)} />
+      <SeasonalEventAtmosphere event={seasonalEvent} lang={lang} />
     </>
   )
 }

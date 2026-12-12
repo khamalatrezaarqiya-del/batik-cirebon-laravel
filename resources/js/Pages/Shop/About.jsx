@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react'
 import { useEffect, useState } from 'react'
 import ShopLayout from '../../Layouts/ShopLayout.jsx'
+import { useReveal } from '../../Hooks/useReveal.js'
 import { readLang } from '../../Lib/i18n.js'
 import { waLink } from '../../Lib/whatsapp.js'
 
@@ -246,13 +247,15 @@ export default function About() {
     return () => window.removeEventListener('lang:change', onLang)
   }, [])
 
+  useReveal([lang])
+
   const c = COPY[lang] || COPY.id
 
   return (
     <ShopLayout title={c.pageTitle}>
       <div className="about-page">
         {/* Centered Editorial Opening */}
-        <header className="section about-hero">
+        <header className="section about-hero reveal">
           <span className="editorial-kicker">{c.heroKicker}</span>
           <h1>{c.heroTitle}</h1>
           <p className="about-lead">{c.heroLead}</p>
@@ -261,8 +264,8 @@ export default function About() {
         {/* Hairline Architectural Facts Strip (Zero Boxes) */}
         <section className="section" aria-label={c.statsAria}>
           <div className="about-stats">
-            {c.stats.map((item) => (
-              <div key={item.value} className="about-stat">
+            {c.stats.map((item, idx) => (
+              <div key={item.value} className="about-stat reveal" style={{ '--stagger': `${idx * 65}ms` }}>
                 <strong>{item.value}</strong>
                 <span>{item.desc}</span>
               </div>
@@ -272,10 +275,10 @@ export default function About() {
 
         {/* Frameless Editorial Craftsmanship Split */}
         <section className="section about-story">
-          <div className="about-story-media">
+          <div className="about-story-media reveal">
             <img src="/images/campaigns/hero-3.jpg" alt={c.storyAlt} loading="lazy" />
           </div>
-          <div className="about-story-copy">
+          <div className="about-story-copy reveal" style={{ '--stagger': '90ms' }}>
             <span className="editorial-kicker">{c.storyKicker}</span>
             <h2>{c.storyTitle}</h2>
             <p>{c.storyP1}</p>
@@ -285,14 +288,14 @@ export default function About() {
 
         {/* 4 Materials: Editorial Hairline Index List */}
         <section className="section about-spec-section">
-          <div className="about-spec-head">
+          <div className="about-spec-head reveal">
             <span className="editorial-kicker">{c.materialsKicker}</span>
             <h2>{c.materialsTitle}</h2>
             <p>{c.materialsIntro}</p>
           </div>
           <ol className="about-spec-list">
-            {c.materials.map((item) => (
-              <li key={item.name} className="about-spec-row">
+            {c.materials.map((item, idx) => (
+              <li key={item.name} className="about-spec-row reveal" style={{ '--stagger': `${idx * 60}ms` }}>
                 <span className="about-spec-num">{item.code}</span>
                 <div className="about-spec-content">
                   <h3>{item.name}</h3>
@@ -305,14 +308,14 @@ export default function About() {
 
         {/* 3 Production Techniques: Editorial Hairline Index List */}
         <section className="section about-spec-section">
-          <div className="about-spec-head">
+          <div className="about-spec-head reveal">
             <span className="editorial-kicker">{c.techniquesKicker}</span>
             <h2>{c.techniquesTitle}</h2>
             <p>{c.techniquesIntro}</p>
           </div>
           <ol className="about-spec-list">
-            {c.techniques.map((item) => (
-              <li key={item.name} className="about-spec-row">
+            {c.techniques.map((item, idx) => (
+              <li key={item.name} className="about-spec-row reveal" style={{ '--stagger': `${idx * 65}ms` }}>
                 <span className="about-spec-num">{item.code}</span>
                 <div className="about-spec-content">
                   <h3>{item.name}</h3>
@@ -326,15 +329,15 @@ export default function About() {
         {/* Full-Width Neutral Editorial Band: B2B, Grosir, Reseller & Konsinyasi */}
         <section id="grosir" className="about-b2b-band">
           <div className="container about-b2b-inner">
-            <div className="about-b2b-head">
+            <div className="about-b2b-head reveal">
               <span className="editorial-kicker">{c.b2bKicker}</span>
               <h2>{c.b2bTitle}</h2>
               <p>{c.b2bIntro}</p>
             </div>
 
             <div className="about-b2b-grid">
-              {c.b2bPillars.map((item) => (
-                <article key={item.title} className="about-b2b-item">
+              {c.b2bPillars.map((item, idx) => (
+                <article key={item.title} className="about-b2b-item reveal" style={{ '--stagger': `${idx * 70}ms` }}>
                   <span className="about-spec-num">{item.code}</span>
                   <h3>{item.title}</h3>
                   <p>{item.desc}</p>
@@ -342,7 +345,7 @@ export default function About() {
               ))}
             </div>
 
-            <div className="about-b2b-actions">
+            <div className="about-b2b-actions reveal">
               <a
                 className="button button-lg"
                 href={waLink(c.b2bWaText, storeWhatsapp)}
@@ -360,7 +363,7 @@ export default function About() {
 
         {/* Open Frameless Workshop Location */}
         <section className="section">
-          <div className="about-location">
+          <div className="about-location reveal">
             <div className="about-location-copy">
               <span className="editorial-kicker">{c.locKicker}</span>
               <h2>{c.locTitle}</h2>
