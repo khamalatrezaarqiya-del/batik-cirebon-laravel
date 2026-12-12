@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ShopLayout from '../../Layouts/ShopLayout.jsx'
 import { ProductImage } from '../../Components/Motif.jsx'
 import ProductCard from '../../Components/ProductCard.jsx'
@@ -50,6 +50,10 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
   const [qty, setQty] = useState(1)
   const [sizeModalOpen, setSizeModalOpen] = useState(false)
   const [sizeWarn, setSizeWarn] = useState(false)
+  const [added, setAdded] = useState(false)
+  const addedTimer = useRef(null)
+
+  useEffect(() => () => clearTimeout(addedTimer.current), [])
 
   useEffect(() => {
     const onLang = () => setLang(readLang())
@@ -76,7 +80,11 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
     addToCart(product.id, qty, hasSizes ? size : '', product)
     if (goCheckout) {
       router.visit('/checkout')
+      return
     }
+    setAdded(true)
+    clearTimeout(addedTimer.current)
+    addedTimer.current = setTimeout(() => setAdded(false), 1600)
   }
 
   const askOnWa = () =>
@@ -172,8 +180,22 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
             </div>
 
             <div className="detail-buy">
-              <button type="button" className="button button-lg" onClick={() => handleAdd(false)} disabled={isOutOfStock}>
-                {isOutOfStock ? t('out_of_stock') : t('add_to_cart')}
+              <button
+                type="button"
+                className={`button button-lg${added ? ' is-added' : ''}`}
+                onClick={() => handleAdd(false)}
+                disabled={isOutOfStock}
+              >
+                {added ? (
+                  <>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path className="check-draw" d="m5 13 4.5 4.5L19 7" />
+                    </svg>
+                    <span>{lang === 'en' ? 'Added to Cart' : 'Ditambahkan ke Keranjang'}</span>
+                  </>
+                ) : (
+                  isOutOfStock ? t('out_of_stock') : t('add_to_cart')
+                )}
               </button>
               {!isOutOfStock && (
                 <button type="button" className="button ghost button-lg" onClick={() => handleAdd(true)}>

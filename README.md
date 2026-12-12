@@ -1,22 +1,22 @@
-# Batik Daffa — E-Commerce & Katalog Batik Trusmi
+# Batik Daffa: E-Commerce & Katalog Batik Cirebon
 
 [![Laravel](https://img.shields.io/badge/Laravel-11-FF2D20?style=flat-square&logo=laravel&logoColor=white)](https://laravel.com)
 [![Inertia + React](https://img.shields.io/badge/Inertia.js-React_18-61DAFB?style=flat-square&logo=react&logoColor=111)](https://inertiajs.com)
 [![Filament](https://img.shields.io/badge/Filament-v3_Admin-F59E0B?style=flat-square)](https://filamentphp.com)
 [![PHP](https://img.shields.io/badge/PHP-8.2+-777BB4?style=flat-square&logo=php&logoColor=white)](https://php.net)
 
-Platform e-commerce dan katalog digital **Batik Daffa** — menghadirkan kain batik tulis, batik cap, busana siap pakai, dan aksesori karya pengrajin Trusmi, Cirebon. Dibangun menggunakan **Laravel 11**, **Inertia.js (React 18)**, dan **Filament v3** dengan bahasa desain **Modern Editorial Minimalism** yang bersih, hangat, dan responsif di desktop maupun perangkat mobile.
+Platform e-commerce dan katalog digital **Batik Daffa** yang menghadirkan kain batik tulis, batik cap, busana siap pakai, dan aksesori karya pengrajin Panembahan, Plered, Cirebon. Dibangun menggunakan **Laravel 11**, **Inertia.js (React 18)**, dan **Filament v3** dengan bahasa desain **Modern Editorial Minimalism** yang bersih, hangat, dan responsif di desktop maupun perangkat mobile.
 
 ---
 
 ## Fitur Utama
 
 ### Storefront Pembeli
-- **Hero Campaign Slider & Overlay Navbar:** Carousel editorial 16:9 penuh dengan autoplay, gestur swipe mobile, dukungan keyboard, serta header transparan di beranda yang otomatis berubah menjadi bar solid saat halaman digulir.
-- **Beranda Editorial & Label Produk:** Mosaik kategori, *Pilihan Terlaris* dengan navigasi slide, *Koleksi Pilihan*, *Koleksi Terbaru*, label minimalis (*Best Seller* & *Baru*), serta layanan konsultasi pesanan batik custom via WhatsApp.
-- **Katalog Lengkap & Filter Real-Time:** Filter kategori, 5 motif khas Cirebon (*Mega Mendung, Kawung, Parang, Truntum, Wadasan*), rentang harga, ketersediaan stok, pencarian kata kunci, pengurutan, drawer filter mobile, dan paginasi server-side.
-- **Detail Produk, Panduan Ukuran & Ulasan Pembeli:** Pemilihan ukuran (`S / M / L / XL`) untuk kategori pakaian, modal panduan ukuran, status stok real-time, serta ulasan bintang (1–5) terverifikasi dari pembeli.
-- **Keranjang & Checkout Aman:** Slide-over cart drawer dengan sinkronisasi harga otomatis dari server (`/api/cart-sync`), mendukung *guest checkout* maupun akun pelanggan, penguncian stok atomik (*row-level locking*), dan instruksi pembayaran langsung (Transfer Bank, QRIS / E-Wallet, atau COD).
+- **Hero Campaign Slider & Overlay Navbar:** Carousel editorial 16:9 penuh dengan autoplay otomatis tiap 5 detik, progress bar aktif, gestur swipe mobile, dukungan keyboard, serta header transparan di beranda yang otomatis berubah menjadi bar solid saat halaman digulir.
+- **Beranda Editorial, Profil Usaha & B2B:** Mosaik kategori, *Pilihan Terlaris* dan *Koleksi Terbaru* dengan grid 4 kolom simetris, halaman *Profil Usaha & Grosir B2B* (`/tentang`), label minimalis (*Best Seller* & *Baru*), serta layanan konsultasi pesanan custom & grosir via WhatsApp.
+- **Katalog Lengkap & Filter Real-Time:** Filter kategori, motif pesisiran khas Cirebon (*Mega Mendung, Singaan, Wadasan, Kawung, Truntum*), 4 jenis bahan (*Viscose, Doby, ATBM, Katun*), 3 teknik produksi (*Tulis, Cap, Kombinasi*), model (*Pria/Wanita*), rentang harga, ketersediaan stok, pencarian kata kunci, drawer filter mobile, dan paginasi server-side.
+- **Detail Produk, Panduan Ukuran & Ulasan Pembeli:** Pemilihan ukuran (`S / M / L / XL / XXL`), panduan ukuran terpisah Pria & Wanita, status stok real-time, serta ulasan bintang (1-5) terverifikasi dari pembeli.
+- **Keranjang & Checkout Aman:** Slide-over cart drawer dengan sinkronisasi harga otomatis dari server (`/api/cart-sync`), mendukung *guest checkout* maupun akun pelanggan, penguncian stok atomik (*row-level locking*), dan instruksi pembayaran langsung (Transfer Bank, DP 50%, serta QRIS / COD yang dapat diaktifkan admin).
 - **Pelacakan, Konfirmasi Selesai & Rating (`/pesanan`):** Pelacakan pesanan memakai kode unik (`ORD-XXXXXX`), konfirmasi pesanan selesai oleh pembeli, dan formulir bintang serta ulasan.
 - **Dwi-Bahasa (ID / EN):** Pergantian bahasa Indonesia & Inggris secara instan.
 - **Fallback Motif SVG Inline:** 5 motif batik SVG bawaan tampil otomatis bila produk belum memiliki foto, dan langsung tergantikan saat foto produk diunggah dari panel admin.
@@ -128,14 +128,14 @@ Suite pengujian menggunakan database SQLite `:memory:` (`phpunit.xml`) sehingga 
 - Perhitungan ulang `grand_total` saat ongkir diubah
 - Proteksi akses panel Filament & pemisahan sesi `web`/`admin`
 - Filter harga, stok, pengurutan, sinkronisasi harga, dan label *Best Seller* / *Baru*
-- Konfirmasi pesanan selesai serta penyimpanan ulasan bintang (1–5)
+- Konfirmasi pesanan selesai serta penyimpanan ulasan bintang (1-5)
 - Idempotensi seeder untuk deployment produksi
 
 ---
 
 ## Panduan Deployment
 
-### Opsi A — Laravel Cloud / PaaS
+### Opsi A: Laravel Cloud / PaaS
 1. Hubungkan repositori Git dan atur environment variable produksi (`APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, serta koneksi database).
 2. Pastikan perintah build & deploy menjalankan:
    ```bash
@@ -145,7 +145,7 @@ Suite pengujian menggunakan database SQLite `:memory:` (`phpunit.xml`) sehingga 
    ```
 3. Untuk penyimpanan permanen foto produk yang diunggah lewat panel admin pada kontainer *ephemeral*, disarankan menghubungkan **Object Storage (S3/R2)**.
 
-### Opsi B — Cloud VPS (Ubuntu / Nginx)
+### Opsi B: Cloud VPS (Ubuntu / Nginx)
 ```bash
 git clone <url-repositori>
 cd batik-cirebon-laravel
@@ -157,7 +157,7 @@ php artisan optimize
 ```
 Arahkan `root` Nginx ke direktori `public/` dan aktifkan HTTPS melalui SSL/Certbot.
 
-### Opsi C — Shared Hosting (cPanel)
+### Opsi C: Shared Hosting (cPanel)
 1. Jalankan `npm run build` secara lokal, lalu atur `.env` produksi (`APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, dan kredensial database hosting).
 2. Pisahkan isi direktori `public/` ke `public_html/` dan sesuaikan path `autoload.php` serta `bootstrap/app.php` pada `public_html/index.php`.
 3. Jalankan `php artisan migrate --force`, `php artisan storage:link`, dan `php artisan optimize`, lalu aktifkan SSL.
@@ -176,4 +176,4 @@ Setelah deploy, sesuaikan data operasional toko langsung melalui panel `/admin`:
 
 ## Lisensi
 
-Proyek ini dikembangkan untuk Program Pengabdian Masyarakat — **Batik Daffa (Trusmi, Cirebon)**.
+Proyek ini dikembangkan untuk Program Pengabdian Masyarakat, **Batik Daffa (Panembahan, Plered, Cirebon)**.

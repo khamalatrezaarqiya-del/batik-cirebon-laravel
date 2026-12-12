@@ -59,10 +59,10 @@ export const I18N = {
     filter_price: 'Rentang Harga',
     price_all: 'Semua harga',
     price_under_200: 'Di bawah Rp 200.000',
-    price_200_500: 'Rp 200.000 – Rp 500.000',
-    price_500_2000: 'Rp 500.000 – Rp 2.000.000',
+    price_200_500: 'Rp 200.000 - Rp 500.000',
+    price_500_2000: 'Rp 500.000 - Rp 2.000.000',
     price_above_2000: 'Di atas Rp 2.000.000',
-    price_200_350: 'Rp 200.000 – Rp 350.000',
+    price_200_350: 'Rp 200.000 - Rp 350.000',
     price_above_350: 'Di atas Rp 350.000',
     filter_stock: 'Ketersediaan',
     stock_only: 'Hanya yang tersedia',
@@ -214,7 +214,7 @@ export const I18N = {
 
     // footer
     footer_about:
-      'Rumah batik pesisiran Cirebon sejak tahun 2000-an — menghadirkan batik tulis, cap, dan kombinasi pada bahan Viscose, Doby, Katun, hingga ATBM eksklusif.',
+      'Rumah batik pesisiran Cirebon sejak tahun 2000-an yang menghadirkan batik tulis, cap, dan kombinasi pada bahan Viscose, Doby, Katun, hingga ATBM eksklusif.',
     footer_category: 'Koleksi',
     footer_help: 'Bantuan',
     footer_contact: 'Kontak',
@@ -282,10 +282,10 @@ export const I18N = {
     filter_price: 'Price Range',
     price_all: 'All prices',
     price_under_200: 'Under Rp 200,000',
-    price_200_500: 'Rp 200,000 – Rp 500,000',
-    price_500_2000: 'Rp 500,000 – Rp 2,000,000',
+    price_200_500: 'Rp 200,000 - Rp 500,000',
+    price_500_2000: 'Rp 500,000 - Rp 2,000,000',
     price_above_2000: 'Above Rp 2,000,000',
-    price_200_350: 'Rp 200,000 – Rp 350,000',
+    price_200_350: 'Rp 200,000 - Rp 350,000',
     price_above_350: 'Above Rp 350,000',
     filter_stock: 'Availability',
     stock_only: 'In stock only',
@@ -422,7 +422,7 @@ export const I18N = {
       'We provide replacement or re-crafting warranty for verified production defects (such as torn or punctured fabric). Contact us via WhatsApp within 3 days of delivery.',
 
     footer_about:
-      'Coastal Cirebon batik workshop since the 2000s — crafting hand-drawn, stamped, and combination batik on Viscose, Doby, Cotton, and exclusive ATBM fabrics.',
+      'Coastal Cirebon batik workshop since the 2000s, crafting hand-drawn, stamped, and combination batik on Viscose, Doby, Cotton, and exclusive ATBM fabrics.',
     footer_category: 'Collections',
     footer_help: 'Help',
     footer_contact: 'Contact',

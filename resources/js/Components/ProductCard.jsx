@@ -60,8 +60,8 @@ export default function ProductCard({
           title={isOutOfStock ? t('out_of_stock') : needsSize ? t('size_label') : t('add_to_cart')}
         >
           {done ? (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m5 13 4.5 4.5L19 7" />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path className="check-draw" d="m5 13 4.5 4.5L19 7" />
             </svg>
           ) : (
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">

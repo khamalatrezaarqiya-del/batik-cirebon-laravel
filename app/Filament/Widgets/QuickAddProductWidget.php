@@ -106,7 +106,7 @@ class QuickAddProductWidget extends Widget implements HasForms
                         ->required()
                         ->rules(['regex:/^[\d.,\s]+$/'])
                         ->dehydrateStateUsing(fn ($state) => (int) preg_replace('/\D/', '', (string) $state))
-                        ->helperText('Boleh ketik 250000 atau 250.000 — langsung sinkron ke web.'),
+                        ->helperText('Boleh ketik 250000 atau 250.000, langsung sinkron ke web.'),
 
                     Forms\Components\Select::make('motif')
                         ->label('Motif Batik')

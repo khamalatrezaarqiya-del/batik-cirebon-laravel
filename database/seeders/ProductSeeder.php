@@ -9,7 +9,7 @@ use Illuminate\Database\Seeder;
 class ProductSeeder extends Seeder
 {
     /**
-     * Katalog awal Batik Daffa — motif pesisiran khas Cirebon (Mega Mendung, Singaan, Wadasan, dll),
+     * Katalog awal Batik Daffa: motif pesisiran khas Cirebon (Mega Mendung, Singaan, Wadasan, dll),
      * 4 jenis bahan utama (Viscose, Doby, ATBM, Katun), dan 3 teknik (Tulis, Cap, Kombinasi).
      */
     private const RAW = [

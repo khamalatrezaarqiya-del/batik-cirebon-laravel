@@ -151,7 +151,7 @@ class ProductResource extends Resource
                                 ->rules(['regex:/^[\d.,\s]+$/'])
                                 ->formatStateUsing(fn ($state) => filled($state) ? number_format((int) $state, 0, ',', '.') : '')
                                 ->dehydrateStateUsing(fn ($state) => (int) preg_replace('/\D/', '', (string) $state))
-                                ->helperText('Boleh ketik 250000 atau 250.000 — otomatis tersinkron ke seluruh halaman web & keranjang.'),
+                                ->helperText('Boleh ketik 250000 atau 250.000, otomatis tersinkron ke seluruh halaman web & keranjang.'),
 
                             Forms\Components\TextInput::make('stok')
                                 ->label('Stok Tersedia')
@@ -365,7 +365,7 @@ class ProductResource extends Resource
                             ->prefix('Rp')
                             ->required()
                             ->rules(['regex:/^[\d.,\s]+$/'])
-                            ->helperText('Boleh ketik 250000 atau 250.000 — otomatis tersinkron ke katalog, detail produk, dan keranjang web.'),
+                            ->helperText('Boleh ketik 250000 atau 250.000, otomatis tersinkron ke katalog, detail produk, dan keranjang web.'),
                         Forms\Components\TextInput::make('stok')
                             ->label('Stok Tersedia')
                             ->numeric()

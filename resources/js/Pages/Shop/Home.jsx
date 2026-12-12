@@ -66,7 +66,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
     title: lang === 'en' ? 'Sogan & Mega Mendung Essentials' : 'Harmoni Sogan & Mega Mendung',
     description:
       lang === 'en'
-        ? 'Curated coastal and classic motifs in warm earth tones—crafted to move effortlessly from formal gatherings to everyday wear.'
+        ? 'Curated coastal and classic motifs in warm earth tones, crafted to move effortlessly from formal gatherings to everyday wear.'
         : 'Perpaduan motif pesisir Cirebon dan nuansa sogan hangat dalam kain lembaran, kemeja, serta selendang untuk beragam momen.',
     ctaLabel: lang === 'en' ? 'Explore Collection' : 'Lihat Koleksi Mega Mendung',
     ctaHref: '/katalog?motif=mega',
@@ -75,10 +75,10 @@ export default function Home({ featured = [], newest = [], categories = [], hero
 
   return (
     <ShopLayout overlayHeader>
-      {/* Section 1 — Full-Bleed 16:9 Hero Campaign Carousel (Navbar floats cleanly over top) */}
+      {/* Section 1: Full-Bleed 16:9 Hero Campaign Carousel */}
       <HeroCarousel lang={lang} slides={heroSlides} />
 
-      {/* Section 2 — Shop by Category (Wide Asymmetric Editorial Mosaic) */}
+      {/* Section 2: Shop by Category */}
       <section className="section">
         <SectionTitle action={<Link className="text-link" href="/katalog">{t('see_all')}</Link>}>
           {t('browse_category')}
@@ -108,7 +108,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
         </div>
       </section>
 
-      {/* Section 3 — Best Sellers (Compact 3-Product Editorial Row like New Arrivals + Prev/Next) */}
+      {/* Section 3: Best Sellers */}
       {activeBestItems.length > 0 && (
         <section className="section section-bestsellers">
           <SectionTitle
@@ -159,7 +159,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
         </section>
       )}
 
-      {/* Section 4 — Featured Collection (Wide Editorial Split) */}
+      {/* Section 4: Featured Collection */}
       <section className="section">
         <div className="editorial-feature reveal">
           <div className="editorial-feature-media">
@@ -176,7 +176,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
         </div>
       </section>
 
-      {/* Section 5 — New Arrivals (Varied Full-Width Editorial Row) */}
+      {/* Section 5: New Arrivals */}
       <section className="section">
         <SectionTitle
           subtitle={t('newest_sub')}
@@ -192,7 +192,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
         </div>
       </section>
 
-      {/* Section 6 — Highlighted Custom & Grosir B2B Order (Clean Human Copy, Zero Symbols, Positioned After New Arrivals) */}
+      {/* Section 6: Custom & Wholesale B2B Banner */}
       <section className="section">
         <div className="custom-highlight reveal">
           <div className="custom-highlight-copy">

@@ -25,7 +25,7 @@ const MATERIALS = [
   },
   {
     name: 'Katun',
-    desc: 'Nyaman, menyerap keringat, dan tahan lama — ideal untuk pemakaian harian maupun seragam instansi.',
+    desc: 'Nyaman, menyerap keringat, dan tahan lama. Ideal untuk pemakaian harian maupun seragam instansi.',
   },
 ]
 
@@ -36,7 +36,7 @@ const TECHNIQUES = [
   },
   {
     name: 'Batik Cap',
-    desc: 'Menggunakan cap tembaga presisi dengan harga terjangkau — cocok untuk kebutuhan harian, selendang, maupun seragam.',
+    desc: 'Menggunakan cap tembaga presisi dengan harga terjangkau, cocok untuk kebutuhan harian, selendang, maupun seragam.',
   },
   {
     name: 'Kombinasi Cap & Tulis',
@@ -64,7 +64,7 @@ export default function About() {
           <h1>Rumah Batik Pesisiran Cirebon Sejak Tahun 2000-an</h1>
           <p className="about-lead">
             Batik Daffa adalah rumah produksi batik pesisiran di Kecamatan Plered, Kabupaten Cirebon yang melestarikan
-            corak khas seperti Mega Mendung dan Singaan — memadukan ketekunan pengrajin lokal dengan kebutuhan pasar
+            corak khas seperti Mega Mendung dan Singaan, memadukan ketekunan pengrajin lokal dengan kebutuhan pasar
             ritel maupun kemitraan grosir berskala nasional hingga mancanegara.
           </p>
         </header>
@@ -77,14 +77,14 @@ export default function About() {
           </div>
           <div className="about-stat">
             <strong>12 Pengrajin Lokal</strong>
-            <span>2 pengrajin cap, 7–8 pengrajin tulis &amp; isen-isen, serta 2 bagian pewarnaan dan ngelorot.</span>
+            <span>2 pengrajin cap, 7 sampai 8 pengrajin tulis &amp; isen-isen, serta 2 bagian pewarnaan dan ngelorot.</span>
           </div>
           <div className="about-stat">
-            <strong>30–50 Potong / Minggu</strong>
+            <strong>30-50 Potong / Minggu</strong>
             <span>Kapasitas produksi rutin di rumah produksi dengan kendali mutu langsung oleh pemilik.</span>
           </div>
           <div className="about-stat">
-            <strong>Rp 55 rb – &gt; Rp 10 jt</strong>
+            <strong>Rp 55 rb s/d &gt; Rp 10 jt</strong>
             <span>Pilihan lengkap mulai selendang batik cap harian hingga kain batik tulis ATBM eksklusif.</span>
           </div>
         </section>
@@ -103,7 +103,7 @@ export default function About() {
             <h2>Corak Pesisiran Cirebon yang Otentik</h2>
             <p>
               Berbeda dari batik pedalaman, identitas Batik Daffa berakar pada corak pesisiran Cirebon yang ekspresif
-              dan hangat — dengan andalan motif Mega Mendung, Singaan, dan Wadasan. Seluruh tahapan, mulai dari
+              dan hangat, dengan andalan motif Mega Mendung, Singaan, dan Wadasan. Seluruh tahapan, mulai dari
               pengecapan, pencantingan isen-isen, pewarnaan, hingga ngelorot, dikerjakan langsung di workshop kami.
             </p>
             <p>

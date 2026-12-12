@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from '@inertiajs/react'
 
-const AUTOPLAY_MS = 6000
+const AUTOPLAY_MS = 5000
 
 const SLIDES = {
   id: [
@@ -11,7 +11,7 @@ const SLIDES = {
       alt: 'Kain batik tulis Mega Mendung Sogan Batik Daffa terhampar di atas batu travertine',
       focal: '72% 45%',
       headline: 'Warisan Mega Mendung',
-      description: 'Kain batik tulis dan cap pilihan karya pengrajin Trusmi, Cirebon.',
+      description: 'Kain batik tulis, cap, dan kombinasi pesisiran Cirebon karya pengrajin Panembahan, Plered.',
       ctaLabel: 'Jelajahi Koleksi Kain',
       ctaHref: '/katalog?cat=kain',
     },
@@ -21,17 +21,17 @@ const SLIDES = {
       alt: 'Koleksi busana batik kontemporer Batik Daffa dengan potongan rapi dan warna sogan hangat',
       focal: '72% 20%',
       headline: 'Busana Batik Kontemporer',
-      description: 'Potongan rapi dan sejuk untuk keseharian maupun acara formal.',
+      description: 'Potongan rapi dan sejuk untuk keseharian maupun acara formal dengan pilihan bahan unggulan.',
       ctaLabel: 'Lihat Koleksi Pakaian',
       ctaHref: '/katalog?cat=pakaian',
     },
     {
       id: 'ketelitian-canting',
       image: '/images/campaigns/hero-3.jpg',
-      alt: 'Lipatan kain batik Kawung dan Parang bersama canting kuningan di atas linen hangat',
+      alt: 'Lipatan kain batik Kawung dan Singaan bersama canting kuningan di atas linen hangat',
       focal: '68% 48%',
       headline: 'Ketelitian di Setiap Canting',
-      description: 'Pewarnaan sogan klasik di atas katun primis dengan karakter motif yang otentik.',
+      description: 'Dikerjakan langsung oleh tim pengrajin lokal Batik Daffa di Cirebon dengan karakter motif otentik.',
       ctaLabel: 'Belanja Sekarang',
       ctaHref: '/katalog',
     },
@@ -43,7 +43,7 @@ const SLIDES = {
       alt: 'Hand-drawn Mega Mendung Sogan batik fabric draped over travertine stone',
       focal: '72% 45%',
       headline: 'Mega Mendung Heritage',
-      description: 'Hand-drawn and stamped batik textiles crafted by Trusmi artisans in Cirebon.',
+      description: 'Hand-drawn and stamped batik textiles crafted by Panembahan, Plered artisans in Cirebon.',
       ctaLabel: 'Explore Fabrics',
       ctaHref: '/katalog?cat=kain',
     },
@@ -60,10 +60,10 @@ const SLIDES = {
     {
       id: 'ketelitian-canting',
       image: '/images/campaigns/hero-3.jpg',
-      alt: 'Folded Kawung and Parang batik tulis fabrics beside a brass canting tool on ivory linen',
+      alt: 'Folded Cirebon batik tulis fabrics beside a brass canting tool on ivory linen',
       focal: '68% 48%',
       headline: 'Craft in Every Stroke',
-      description: 'Classic soga dyeing on fine primis cotton with enduring artisanal character.',
+      description: 'Traditional canting and hand-stamping on Viscose, Doby, Cotton, and ATBM fabrics.',
       ctaLabel: 'Shop Collection',
       ctaHref: '/katalog',
     },
@@ -85,11 +85,8 @@ const IconChevronRight = () => (
 export default function HeroCarousel({ lang = 'id', slides: dynamicSlides = [] }) {
   const slides = dynamicSlides?.length ? dynamicSlides : (SLIDES[lang] || SLIDES.id)
   const [index, setIndex] = useState(0)
-
-  useEffect(() => {
-    if (index >= slides.length) setIndex(0)
-  }, [slides.length, index])
-  const [paused, setPaused] = useState(false)
+  const [hoverPaused, setHoverPaused] = useState(false)
+  const [focusPaused, setFocusPaused] = useState(false)
   const [inView, setInView] = useState(true)
   const [reducedMotion, setReducedMotion] = useState(false)
 
@@ -97,10 +94,15 @@ export default function HeroCarousel({ lang = 'id', slides: dynamicSlides = [] }
   const touchStartX = useRef(null)
   const touchStartY = useRef(null)
 
+  useEffect(() => {
+    if (index >= slides.length) setIndex(0)
+  }, [slides.length, index])
+
   const goTo = useCallback(
     (next) => {
       setIndex((prev) => {
         const len = slides.length
+        if (len <= 1) return 0
         const target = typeof next === 'function' ? next(prev) : next
         return ((target % len) + len) % len
       })
@@ -126,19 +128,22 @@ export default function HeroCarousel({ lang = 'id', slides: dynamicSlides = [] }
       (entries) => {
         setInView(entries[0]?.isIntersecting ?? true)
       },
-      { threshold: 0.25 }
+      { threshold: 0.2 }
     )
     io.observe(node)
     return () => io.disconnect()
   }, [])
 
+  const isPaused = hoverPaused || focusPaused
+
+  // Gerak otomatis setiap 5 detik; reset penuh ke 5 detik setiap ganti slide
   useEffect(() => {
-    if (paused || !inView || reducedMotion) return
-    const id = window.setInterval(() => {
+    if (slides.length <= 1 || isPaused || !inView || reducedMotion) return
+    const id = window.setTimeout(() => {
       setIndex((prev) => (prev + 1) % slides.length)
     }, AUTOPLAY_MS)
-    return () => window.clearInterval(id)
-  }, [paused, inView, reducedMotion, slides.length])
+    return () => window.clearTimeout(id)
+  }, [index, isPaused, inView, reducedMotion, slides.length])
 
   const onKeyDown = (e) => {
     if (e.key === 'ArrowLeft') {
@@ -171,17 +176,19 @@ export default function HeroCarousel({ lang = 'id', slides: dynamicSlides = [] }
     }
   }
 
+  const showProgressAnim = slides.length > 1 && inView && !reducedMotion
+
   return (
     <section
       ref={sectionRef}
       className="hero-carousel"
       aria-roledescription="carousel"
       aria-label={lang === 'en' ? 'Batik Daffa campaign highlights' : 'Kampanye koleksi Batik Daffa'}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
+      onFocus={(e) => {
+        if (e.target?.matches?.(':focus-visible')) setFocusPaused(true)
+      }}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false)
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocusPaused(false)
       }}
       onKeyDown={onKeyDown}
       onTouchStart={onTouchStart}
@@ -212,7 +219,11 @@ export default function HeroCarousel({ lang = 'id', slides: dynamicSlides = [] }
 
               <div className="hero-slide-overlay">
                 <div className="container">
-                  <div className="hero-slide-content">
+                  <div
+                    className="hero-slide-content"
+                    onMouseEnter={() => setHoverPaused(true)}
+                    onMouseLeave={() => setHoverPaused(false)}
+                  >
                     {i === 0 ? <h1>{slide.headline}</h1> : <h2>{slide.headline}</h2>}
                     <p>{slide.description}</p>
                     <Link
@@ -230,7 +241,11 @@ export default function HeroCarousel({ lang = 'id', slides: dynamicSlides = [] }
         })}
       </div>
 
-      <div className="hero-controls">
+      <div
+        className="hero-controls"
+        onMouseEnter={() => setHoverPaused(true)}
+        onMouseLeave={() => setHoverPaused(false)}
+      >
         <div className="container hero-controls-inner">
           <div className="hero-dots" role="tablist" aria-label={lang === 'en' ? 'Choose campaign slide' : 'Pilih slide kampanye'}>
             {slides.map((slide, i) => {
@@ -242,10 +257,21 @@ export default function HeroCarousel({ lang = 'id', slides: dynamicSlides = [] }
                   role="tab"
                   className={`hero-dot${active ? ' active' : ''}`}
                   aria-selected={active}
-                  aria-label={`${lang === 'en' ? 'Slide' : 'Slide'} ${i + 1}: ${slide.headline}`}
+                  aria-label={`Slide ${i + 1}: ${slide.headline}`}
                   onClick={() => goTo(i)}
                 >
-                  <span className="hero-dot-bar" />
+                  <span className="hero-dot-bar">
+                    {active && showProgressAnim && (
+                      <span
+                        key={`fill-${index}`}
+                        className="hero-dot-fill"
+                        style={{
+                          animationDuration: `${AUTOPLAY_MS}ms`,
+                          animationPlayState: isPaused ? 'paused' : 'running',
+                        }}
+                      />
+                    )}
+                  </span>
                 </button>
               )
             })}

@@ -77,6 +77,7 @@
 
   /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dur-fast: 160ms;
   --dur-base: 280ms;
   --dur-slow: 520ms;
@@ -188,8 +189,11 @@ h1, h2, h3, h4 {
   padding: 0 clamp(16px, 3vw, 48px);
 }
 
-/* ============ Buttons & Links ============ */
+/* ============ Buttons & Links (Modern Tactile Spring + Ripple UX) ============ */
 .button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -207,20 +211,44 @@ h1, h2, h3, h4 {
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background-color var(--dur-fast) ease,
     border-color var(--dur-fast) ease,
     color var(--dur-fast) ease,
-    transform var(--dur-fast) ease;
+    box-shadow var(--dur-base) var(--ease-out),
+    transform var(--dur-fast) var(--ease-spring);
+}
+.button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.16) 50%, transparent 75%);
+  transform: translateX(-130%);
+  pointer-events: none;
+  transition: transform 520ms var(--ease-out);
 }
 .button:hover:not(:disabled) {
   background: var(--accent);
   border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -12px rgba(36, 35, 31, 0.42);
+}
+.button:hover:not(:disabled)::before {
+  transform: translateX(130%);
 }
 .button:active:not(:disabled) {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
-  transform: scale(0.99);
+  transform: translateY(0) scale(0.965);
+  box-shadow: none;
+}
+.button.is-added,
+.button.is-added:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-ink);
+  animation: btnAddedPop 340ms var(--ease-spring);
 }
 .button:disabled {
   opacity: .48;
@@ -238,10 +266,19 @@ h1, h2, h3, h4 {
   color: var(--ink);
   border-color: var(--border-strong);
 }
+.button.ghost::before {
+  background: linear-gradient(110deg, transparent 25%, rgba(162, 123, 85, 0.12) 50%, transparent 75%);
+}
 .button.ghost:hover:not(:disabled) {
   background: var(--surface-hover);
   border-color: var(--ink);
   color: var(--ink);
+  box-shadow: 0 6px 16px -12px rgba(36, 35, 31, 0.24);
+}
+.button.ghost:active:not(:disabled) {
+  background: var(--surface-muted);
+  border-color: var(--ink);
+  transform: translateY(0) scale(0.968);
 }
 
 .button.danger {
@@ -609,18 +646,30 @@ h1, h2, h3, h4 {
   align-items: center;
 }
 .hero-dot-bar {
+  position: relative;
+  overflow: hidden;
   display: block;
   width: 28px;
-  height: 2px;
-  background: rgba(36, 35, 31, 0.25);
+  height: 2.5px;
+  border-radius: var(--r-pill);
+  background: rgba(36, 35, 31, 0.24);
   transition: width var(--dur-base) var(--ease-out), background-color var(--dur-base) ease;
 }
 .hero-dot.active .hero-dot-bar {
-  width: 48px;
+  width: 52px;
+  background: rgba(36, 35, 31, 0.24);
+}
+.hero-dot-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: var(--ink);
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: heroProgress 5000ms linear forwards;
 }
 .hero-dot:hover .hero-dot-bar {
-  background: var(--bronze);
+  background: rgba(162, 123, 85, 0.45);
 }
 
 .hero-arrows {
@@ -2841,17 +2890,29 @@ h1, h2, h3, h4 {
   pointer-events: none;
 }
 .toast-card {
+  position: relative;
+  overflow: hidden;
   pointer-events: auto;
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  padding: var(--s-3) var(--s-4);
+  padding: var(--s-3) var(--s-4) calc(var(--s-3) + 2px);
   background: var(--ink);
   color: var(--on-ink);
   border-radius: var(--r);
   box-shadow: var(--shadow-md);
   font-size: .875rem;
-  animation: toastUp var(--dur-base) var(--ease-out) forwards;
+  animation: toastUp 320ms var(--ease-spring) forwards;
+}
+.toast-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: var(--bronze);
+  transform-origin: left center;
+  animation: toastDrain 4000ms linear forwards;
 }
 .toast-ico { display: grid; place-items: center; color: var(--bronze); flex: 0 0 auto; }
 .toast-msg { line-height: 1.4; }
@@ -2964,8 +3025,132 @@ h1, h2, h3, h4 {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes toastUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes toastDrain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@keyframes heroProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes tactileRipple {
+  0% { transform: scale(0); opacity: 0.75; }
+  100% { transform: scale(1); opacity: 0; }
+}
+@keyframes btnAddedPop {
+  0% { transform: scale(0.95); }
+  55% { transform: scale(1.025); }
+  100% { transform: scale(1); }
+}
+@keyframes cartBump {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.16) rotate(-5deg); }
+  68% { transform: scale(0.94) rotate(2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes countPop {
+  0% { transform: scale(0.75); }
+  55% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+@keyframes checkDraw {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes chipSpring {
+  0% { transform: scale(0.93); }
+  60% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+/* ============ Tactile Micro-Interaction Layer (Origin-Aware Ripple & Spring Press) ============ */
+.chip,
+.carousel-nav-btn,
+.hero-arrow,
+.icon-btn,
+.filter-opt,
+.size-tab,
+.page-item,
+.active-chip,
+.quantity button,
+.star-btn,
+.toast-action,
+.radio-row {
+  position: relative;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.card-add {
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.tactile-ripple {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  transform: scale(0);
+  animation: tactileRipple 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.tactile-ripple-light {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 72%);
+}
+.tactile-ripple-warm {
+  background: radial-gradient(circle, rgba(162, 123, 85, 0.28) 0%, rgba(162, 123, 85, 0) 72%);
+}
+
+.icon-btn:active,
+.carousel-nav-btn:active,
+.hero-arrow:active,
+.page-item:active:not(.disabled),
+.active-chip:active,
+.quantity button:active:not(:disabled),
+.toast-action:active {
+  transform: scale(0.92);
+}
+.chip:active,
+.size-tab:active,
+.filter-opt:active,
+.radio-row:active {
+  transform: scale(0.97);
+}
+.chip.active,
+.size-tab.active {
+  animation: chipSpring 280ms var(--ease-spring);
+}
+.card-add.done {
+  animation: chipSpring 320ms var(--ease-spring);
+  box-shadow: 0 0 0 4px rgba(105, 113, 91, 0.22);
+}
+.check-draw {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+  animation: checkDraw 300ms var(--ease-out) forwards;
+}
+.cart-trigger.cart-bump svg {
+  animation: cartBump 480ms var(--ease-spring);
+}
+.cart-trigger.cart-bump .count-dot {
+  background: var(--bronze);
+  animation: countPop 460ms var(--ease-spring);
+}
+.hero-arrow:hover,
+.carousel-nav-btn:hover {
+  transform: translateY(-1px);
+}
+.hero-arrow:active,
+.carousel-nav-btn:active {
+  transform: scale(0.92);
+}
+.text-link {
+  position: relative;
+  display: inline-block;
+}
+.text-link:active {
+  transform: translateY(1px);
 }
 
 .reveal {
@@ -3677,6 +3862,12 @@ h1, h2, h3, h4 {
     transition: none;
     opacity: 1;
     transform: none;
+  }
+  .hero-dot.active .hero-dot-bar {
+    background: var(--ink);
+  }
+  .tactile-ripple {
+    display: none;
   }
   html {
     scroll-behavior: auto;

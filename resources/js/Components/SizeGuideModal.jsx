@@ -9,19 +9,19 @@ const IconClose = () => (
 )
 
 const SIZE_ROWS_PRIA = [
-  ['S', '100 – 104 cm', '70 cm', '44 cm'],
-  ['M', '106 – 110 cm', '72 cm', '46 cm'],
-  ['L', '112 – 116 cm', '74 cm', '48 cm'],
-  ['XL', '118 – 122 cm', '76 cm', '50 cm'],
-  ['XXL', '124 – 128 cm', '78 cm', '52 cm'],
+  ['S', '100 - 104 cm', '70 cm', '44 cm'],
+  ['M', '106 - 110 cm', '72 cm', '46 cm'],
+  ['L', '112 - 116 cm', '74 cm', '48 cm'],
+  ['XL', '118 - 122 cm', '76 cm', '50 cm'],
+  ['XXL', '124 - 128 cm', '78 cm', '52 cm'],
 ]
 
 const SIZE_ROWS_WANITA = [
-  ['S', '90 – 94 cm', '65 cm', '38 cm'],
-  ['M', '96 – 100 cm', '67 cm', '40 cm'],
-  ['L', '102 – 106 cm', '69 cm', '42 cm'],
-  ['XL', '108 – 112 cm', '71 cm', '44 cm'],
-  ['XXL', '114 – 118 cm', '73 cm', '46 cm'],
+  ['S', '90 - 94 cm', '65 cm', '38 cm'],
+  ['M', '96 - 100 cm', '67 cm', '40 cm'],
+  ['L', '102 - 106 cm', '69 cm', '42 cm'],
+  ['XL', '108 - 112 cm', '71 cm', '44 cm'],
+  ['XXL', '114 - 118 cm', '73 cm', '46 cm'],
 ]
 
 export default function SizeGuideModal({ open, onClose, productName = '', defaultTab = 'pria' }) {
@@ -66,7 +66,7 @@ export default function SizeGuideModal({ open, onClose, productName = '', defaul
         <div className="modal-head">
           <div>
             <h2 id="size-modal-title">Panduan Ukuran Pria &amp; Wanita</h2>
-            <p className="muted-text">Standar potongan reguler Batik Daffa (toleransi jahit 1–2 cm).</p>
+            <p className="muted-text">Standar potongan reguler Batik Daffa (toleransi jahit 1-2 cm).</p>
           </div>
           <button ref={closeRef} type="button" className="drawer-close" onClick={onClose} aria-label="Tutup panduan ukuran">
             <IconClose />

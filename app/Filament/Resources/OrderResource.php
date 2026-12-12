@@ -227,7 +227,7 @@ class OrderResource extends Resource
                 Tables\Columns\TextColumn::make('reviews_avg_rating')
                     ->label('Rating')
                     ->avg('reviews', 'rating')
-                    ->formatStateUsing(fn ($state) => $state ? number_format((float) $state, 1).' / 5' : '—')
+                    ->formatStateUsing(fn ($state) => $state ? number_format((float) $state, 1).' / 5' : '-')
                     ->badge()
                     ->color(fn ($state) => $state ? 'warning' : 'gray'),
             ])

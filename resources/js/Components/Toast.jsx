@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@inertiajs/react'
 
+const TOAST_MS = 4000
+
 const IconCheck = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="m5 13 4 4L19 7" />
+    <path className="check-draw" d="m5 13 4 4L19 7" />
   </svg>
 )
 
@@ -16,12 +18,14 @@ const IconClose = () => (
 export default function Toast({ onOpenCart }) {
   const [toast, setToast] = useState(null)
   const timer = useRef(null)
+  const seq = useRef(0)
 
   useEffect(() => {
     const onToast = (e) => {
-      setToast(e.detail)
+      seq.current += 1
+      setToast({ ...e.detail, _id: seq.current })
       clearTimeout(timer.current)
-      timer.current = setTimeout(() => setToast(null), 4000)
+      timer.current = setTimeout(() => setToast(null), TOAST_MS)
     }
     window.addEventListener('shop:toast', onToast)
     return () => {
@@ -34,7 +38,7 @@ export default function Toast({ onOpenCart }) {
 
   return (
     <div className="toast-wrap" role="status" aria-live="polite" aria-atomic="true">
-      <div className="toast-card">
+      <div className="toast-card" key={toast._id}>
         <span className="toast-ico"><IconCheck /></span>
         <span className="toast-msg">{toast.message}</span>
         {toast.action && (
@@ -58,6 +62,7 @@ export default function Toast({ onOpenCart }) {
         <button type="button" className="toast-close" onClick={() => setToast(null)} aria-label="Tutup notifikasi">
           <IconClose />
         </button>
+        <span className="toast-progress" style={{ animationDuration: `${TOAST_MS}ms` }} aria-hidden="true" />
       </div>
     </div>
   )

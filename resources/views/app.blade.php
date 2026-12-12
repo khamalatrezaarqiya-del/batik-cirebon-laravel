@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#F7F5F0">
-        <meta name="description" content="Batik Daffa — Koleksi kain batik tulis, batik cap, busana, dan aksesori karya pengrajin Trusmi, Cirebon.">
+        <meta name="description" content="Batik Daffa, koleksi kain batik tulis, batik cap, busana, dan aksesori karya pengrajin Panembahan, Plered, Cirebon.">
         <meta property="og:type" content="website">
         <meta property="og:site_name" content="Batik Daffa">
 

@@ -118,7 +118,7 @@ class LatestProductsWidget extends BaseWidget
                             ->prefix('Rp')
                             ->required()
                             ->rules(['regex:/^[\d.,\s]+$/'])
-                            ->helperText('Boleh ketik 250000 atau 250.000 — otomatis sinkron ke web & keranjang.'),
+                            ->helperText('Boleh ketik 250000 atau 250.000, otomatis sinkron ke web & keranjang.'),
                         Forms\Components\TextInput::make('stok')
                             ->label('Stok Tersedia')
                             ->numeric()

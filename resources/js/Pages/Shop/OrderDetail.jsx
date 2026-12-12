@@ -313,7 +313,7 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
             <div>
               <strong>Butuh bantuan terkait pesanan ini?</strong>
               <p className="muted-text">
-                Anda tidak perlu mengirim konfirmasi manual — admin Batik Daffa akan memverifikasi pesanan Anda. Jika ada kendala atau pertanyaan, silakan hubungi kami.
+                Anda tidak perlu mengirim konfirmasi manual karena admin Batik Daffa akan memverifikasi pesanan Anda. Jika ada kendala atau pertanyaan, silakan hubungi kami.
               </p>
             </div>
             <a className="button ghost" href={waLink(helpMessage, storeWhatsapp)} target="_blank" rel="noreferrer">

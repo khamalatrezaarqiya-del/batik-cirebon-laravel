@@ -24,7 +24,7 @@ class ItemsRelationManager extends RelationManager
 
                 Tables\Columns\TextColumn::make('size')
                     ->label('Ukuran')
-                    ->placeholder('—'),
+                    ->placeholder('-'),
 
                 Tables\Columns\TextColumn::make('qty')
                     ->label('Qty')

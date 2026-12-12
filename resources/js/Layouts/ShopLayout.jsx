@@ -70,17 +70,30 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
 
   const [lang, setLang] = useState(() => readLang())
   const [cart, setCart] = useState(() => readCart())
+  const [cartBump, setCartBump] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [pastHero, setPastHero] = useState(!overlayHeader)
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [q, setQ] = useState('')
   const searchInputRef = useRef(null)
+  const prevCartCount = useRef(cart.reduce((s, i) => s + i.qty, 0))
+  const bumpTimer = useRef(null)
 
   const t = makeT(lang)
   const path = url.split('?')[0]
   const search = url.includes('?') ? '?' + url.split('?')[1] : ''
   const cartCount = cart.reduce((s, i) => s + i.qty, 0)
+
+  useEffect(() => {
+    if (cartCount > prevCartCount.current) {
+      setCartBump(true)
+      clearTimeout(bumpTimer.current)
+      bumpTimer.current = setTimeout(() => setCartBump(false), 500)
+    }
+    prevCartCount.current = cartCount
+    return () => clearTimeout(bumpTimer.current)
+  }, [cartCount])
 
   const toggleLang = () => {
     const next = lang === 'id' ? 'en' : 'id'
@@ -263,7 +276,7 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
 
             <button
               type="button"
-              className={`icon-btn cart-trigger${cartCount > 0 ? ' has-items' : ''}`}
+              className={`icon-btn cart-trigger${cartCount > 0 ? ' has-items' : ''}${cartBump ? ' cart-bump' : ''}`}
               onClick={handleCartTrigger}
               aria-label={`${t('nav_cart')}, ${cartCount} item`}
             >
