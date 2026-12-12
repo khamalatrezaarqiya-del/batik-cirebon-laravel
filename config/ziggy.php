@@ -2,6 +2,7 @@
 
 return [
     'except' => [
+        'admin.*',
         'filament.*',
         'livewire.*',
         'sanctum.*',

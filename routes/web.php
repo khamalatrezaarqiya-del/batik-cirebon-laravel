@@ -29,6 +29,9 @@ Route::controller(ShopController::class)->group(function () {
     Route::post('/pesanan/{orderCode}/verifikasi', 'verifyGuestOrder')
         ->middleware('throttle:order-verify')
         ->name('order.verify');
+    Route::get('/pesanan/{orderCode}/bukti-bayar', 'showPaymentProof')
+        ->middleware('throttle:order-lookup')
+        ->name('order.payment-proof.show');
     Route::post('/pesanan/{orderCode}/bukti-bayar', 'submitPaymentProof')
         ->middleware('throttle:order-mutation')
         ->name('order.payment-proof');

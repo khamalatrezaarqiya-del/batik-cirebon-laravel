@@ -52,8 +52,8 @@ class PersistentMedia
         return mb_substr($clean, 0, 255);
     }
 
-    /** Simpan salinan file dari disk public ke tabel media_files (idempoten). */
-    public static function remember(?string $path): void
+    /** Simpan salinan file dari disk public/local ke tabel media_files (idempoten). */
+    public static function remember(?string $path, string $diskName = 'public'): void
     {
         $clean = self::normalizePath($path);
         if ($clean === null) {
@@ -66,7 +66,10 @@ class PersistentMedia
         }
 
         try {
-            $disk = Storage::disk('public');
+            $disk = Storage::disk($diskName);
+            if (! $disk->exists($clean) && $diskName !== 'public' && Storage::disk('public')->exists($clean)) {
+                $disk = Storage::disk('public');
+            }
             if (! $disk->exists($clean)) {
                 return;
             }
@@ -111,7 +114,7 @@ class PersistentMedia
      *
      * @return array{bytes: string, mime: string}|null
      */
-    public static function fetchAndRestore(string $cleanPath): ?array
+    public static function fetchAndRestore(string $cleanPath, string $diskName = 'public'): ?array
     {
         $clean = self::normalizePath($cleanPath);
         if ($clean === null) {
@@ -134,7 +137,7 @@ class PersistentMedia
             }
 
             try {
-                Storage::disk('public')->put($clean, $bytes);
+                Storage::disk($diskName)->put($clean, $bytes);
             } catch (Throwable) {
                 // Tetap layani langsung dari memori bila filesystem read-only
             }

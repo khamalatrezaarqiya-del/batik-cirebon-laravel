@@ -130,7 +130,7 @@ class Order extends Model
             }
 
             if (filled($order->payment_proof)) {
-                PersistentMedia::remember($order->payment_proof);
+                PersistentMedia::remember($order->payment_proof, 'local');
             }
         });
     }
@@ -203,11 +203,11 @@ class Order extends Model
             return null;
         }
 
-        if (str_starts_with($this->payment_proof, '/') || str_starts_with($this->payment_proof, 'http://') || str_starts_with($this->payment_proof, 'https://')) {
+        if (str_starts_with($this->payment_proof, 'http://') || str_starts_with($this->payment_proof, 'https://')) {
             return $this->payment_proof;
         }
 
-        return '/storage/'.ltrim($this->payment_proof, '/');
+        return route('order.payment-proof.show', ['orderCode' => $this->order_code], false);
     }
 
     public function getRouteKeyName(): string

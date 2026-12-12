@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -131,6 +132,9 @@ class ShopController extends Controller
         $sort = mb_substr($request->string('sort')->toString() ?: 'new', 0, 32);
 
         $escapedTerm = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term);
+        $variantsExpr = DB::getDriverName() === 'pgsql'
+            ? "COALESCE(variants::text, '')"
+            : "COALESCE(variants, '')";
 
         $products = Product::query()
             ->where('is_active', true)
@@ -138,13 +142,13 @@ class ShopController extends Controller
             ->when($cat !== 'all', fn ($q) => $q->whereHas('category', fn ($c) => $c->where('slug', $cat)))
             ->when($motif !== 'all', fn ($q) => $q->where(fn ($w) => $w
                 ->where('motif', $motif)
-                ->orWhereRaw("COALESCE(variants, '') LIKE ? ESCAPE '!'", ['%"motif":"'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $motif).'"%'])))
+                ->orWhereRaw("{$variantsExpr} LIKE ? ESCAPE '!'", ['%"motif":"'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $motif).'"%'])))
             ->when($bahan !== 'all', fn ($q) => $q->where(fn ($w) => $w
                 ->where('bahan', $bahan)
-                ->orWhereRaw("COALESCE(variants, '') LIKE ? ESCAPE '!'", ['%"bahan":"'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $bahan).'"%'])))
+                ->orWhereRaw("{$variantsExpr} LIKE ? ESCAPE '!'", ['%"bahan":"'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $bahan).'"%'])))
             ->when($teknik !== 'all', fn ($q) => $q->where(fn ($w) => $w
                 ->where('teknik', $teknik)
-                ->orWhereRaw("COALESCE(variants, '') LIKE ? ESCAPE '!'", ['%"teknik":"'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $teknik).'"%'])))
+                ->orWhereRaw("{$variantsExpr} LIKE ? ESCAPE '!'", ['%"teknik":"'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $teknik).'"%'])))
             ->when($gender !== 'all', fn ($q) => $q->where('gender', $gender))
             ->when($price === 'under-200', fn ($q) => $q->where('harga', '<', 200000))
             ->when($price === '200-350', fn ($q) => $q->whereBetween('harga', [200000, 350000]))
@@ -159,7 +163,7 @@ class ShopController extends Controller
                 ->orWhereRaw("motif LIKE ? ESCAPE '!'", ["%{$escapedTerm}%"])
                 ->orWhereRaw("COALESCE(bahan, '') LIKE ? ESCAPE '!'", ["%{$escapedTerm}%"])
                 ->orWhereRaw("COALESCE(teknik, '') LIKE ? ESCAPE '!'", ["%{$escapedTerm}%"])
-                ->orWhereRaw("COALESCE(variants, '') LIKE ? ESCAPE '!'", ["%{$escapedTerm}%"])))
+                ->orWhereRaw("{$variantsExpr} LIKE ? ESCAPE '!'", ["%{$escapedTerm}%"])))
             ->when($sort === 'best', fn ($q) => $q
                 ->withSum('orderItems as sold_qty', 'qty')
                 ->orderByDesc('is_best_seller')
@@ -250,6 +254,8 @@ class ShopController extends Controller
      */
     public function processCheckout(Request $request)
     {
+        $enabledPaymentMethods = array_keys(array_filter($this->paymentInfo()['enabled']));
+
         $data = $request->validate([
             'recipient_name' => ['required', 'string', 'max:120'],
             'phone' => [
@@ -267,13 +273,15 @@ class ShopController extends Controller
             ],
             'shipping_address' => ['required', 'string', 'min:5', 'max:1000'],
             'note' => ['nullable', 'string', 'max:1000'],
-            'payment_method' => ['required', 'in:transfer,dp50,ewallet,cod'],
+            'payment_method' => ['required', 'string', Rule::in($enabledPaymentMethods)],
             'items' => ['required', 'array', 'min:1', 'max:30'],
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
             'items.*.size' => ['nullable', 'string', 'in:S,M,L,XL,XXL'],
             'items.*.variant' => ['nullable', 'string', 'max:120'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:'.self::MAX_QTY_PER_PRODUCT],
             'idempotency_key' => ['nullable', 'string', 'min:8', 'max:64', 'regex:/^[A-Za-z0-9_\-]+$/'],
+        ], [
+            'payment_method.in' => 'Metode pembayaran yang dipilih sedang tidak aktif.',
         ]);
 
         $cleanPhone = preg_replace('/\D/', '', $data['phone']);
@@ -348,14 +356,28 @@ class ShopController extends Controller
             foreach ($mergedItems as $item) {
                 $product = $products[$item['product_id']];
                 $qty = (int) $item['qty'];
-                $unitPrice = $product->resolveVariantPrice($item['variant']);
+                $productVariants = $product->normalizedVariants();
+                $canonicalVariant = null;
+                $unitPrice = (int) $product->harga;
+
+                if (count($productVariants) > 0 && $item['variant'] !== null) {
+                    $matched = $product->resolveCanonicalVariant($item['variant']);
+                    if ($matched === null) {
+                        throw ValidationException::withMessages([
+                            'items' => "Varian produk {$product->nama} tidak valid.",
+                        ]);
+                    }
+                    $canonicalVariant = $matched['full_name'];
+                    $unitPrice = $matched['price'];
+                }
+
                 $lineTotal = $unitPrice * $qty;
                 $subtotal += $lineTotal;
 
                 $lines[] = [
                     'product_id' => $product->id,
                     'size' => $item['size'],
-                    'variant' => $item['variant'],
+                    'variant' => $canonicalVariant,
                     'qty' => $qty,
                     'price' => $unitPrice,
                     'line_total' => $lineTotal,
@@ -546,7 +568,7 @@ class ShopController extends Controller
         ]);
 
         $previousProof = $order->payment_proof;
-        $storedPath = $data['proof']->store('payment-proofs', 'public');
+        $storedPath = $data['proof']->store('payment-proofs', 'local');
 
         $order->update([
             'payment_proof' => $storedPath,
@@ -555,8 +577,10 @@ class ShopController extends Controller
         ]);
 
         if (filled($previousProof) && $previousProof !== $storedPath) {
-            if (Storage::disk('public')->exists($previousProof)) {
-                Storage::disk('public')->delete($previousProof);
+            foreach (['local', 'public'] as $diskName) {
+                if (Storage::disk($diskName)->exists($previousProof)) {
+                    Storage::disk($diskName)->delete($previousProof);
+                }
             }
             PersistentMedia::forget($previousProof);
         }
@@ -564,6 +588,64 @@ class ShopController extends Controller
         return redirect()
             ->route('order.show', $order->order_code)
             ->with('success', 'Bukti pembayaran berhasil dikirim! Pesanan Anda kini masuk ke antrean konfirmasi admin Batik Daffa.');
+    }
+
+    /** Sajikan bukti pembayaran pelanggan secara privat hanya kepada pemilik pesanan, sesi tamu terverifikasi, atau admin. */
+    public function showPaymentProof(Request $request, string $orderCode)
+    {
+        $order = Order::where('order_code', $orderCode)->firstOrFail();
+
+        $authorized = $this->isOrderOwnerOrAdmin($request, $order)
+            || ($order->user_id === null && $this->hasGuestSessionAccess($request, $order));
+
+        if (! $authorized) {
+            abort(403);
+        }
+
+        $clean = PersistentMedia::normalizePath($order->payment_proof);
+        if ($clean === null || ! str_starts_with($clean, 'payment-proofs/')) {
+            abort(404);
+        }
+
+        $ext = strtolower(pathinfo($clean, PATHINFO_EXTENSION));
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'], true)) {
+            abort(404);
+        }
+
+        $privateHeaders = [
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+        ];
+
+        foreach (['local', 'public'] as $diskName) {
+            $disk = Storage::disk($diskName);
+            if (! $disk->exists($clean)) {
+                continue;
+            }
+
+            $rootReal = realpath($disk->path(''));
+            $fileReal = realpath($disk->path($clean));
+            if ($rootReal === false || $fileReal === false || ! is_file($fileReal)) {
+                continue;
+            }
+
+            $rootPrefix = rtrim($rootReal, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
+            if (! str_starts_with($fileReal, $rootPrefix)) {
+                abort(404);
+            }
+
+            return response()->file($fileReal, $privateHeaders);
+        }
+
+        $restored = PersistentMedia::fetchAndRestore($clean, 'local');
+        if ($restored !== null) {
+            return response($restored['bytes'], 200, array_merge($privateHeaders, [
+                'Content-Type' => $restored['mime'],
+            ]));
+        }
+
+        abort(404);
     }
 
     /** Konsumen mengonfirmasi pesanan diterima / selesai HANYA setelah status pesanan Dikirim. */
@@ -745,6 +827,11 @@ class ShopController extends Controller
         $clean = ltrim(str_replace('\\', '/', $path), '/');
 
         if ($clean === '' || str_contains($clean, '..') || preg_match('#(^|/)\.#', $clean)) {
+            abort(404);
+        }
+
+        // Bukti pembayaran pelanggan bersifat privat dan hanya boleh dilayani melalui rute terotorisasi
+        if (str_starts_with($clean, 'payment-proofs/')) {
             abort(404);
         }
 

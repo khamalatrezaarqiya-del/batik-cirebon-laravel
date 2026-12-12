@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\OrderResource\Pages;
 use App\Filament\Resources\OrderResource\RelationManagers;
 use App\Models\Order;
+use App\Support\PersistentMedia;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Actions\Action as NotificationAction;
@@ -182,23 +183,23 @@ class OrderResource extends Resource
                                 ? 'Metode COD (bayar tunai saat paket diterima, tidak perlu bukti transfer).'
                                 : 'Pelanggan belum mengunggah bukti pembayaran.';
 
-                            return new HtmlString('<p style="color:#6B7280;font-size:13px;">' . e($msg) . '</p>');
+                            return new HtmlString('<p style="color:#6B7280;font-size:13px;">'.e($msg).'</p>');
                         }
 
                         $url = $record->resolvedPaymentProofUrl();
                         $time = $record->payment_submitted_at
-                            ? 'Dikirim: ' . e($record->payment_submitted_at->format('d M Y H:i'))
+                            ? 'Dikirim: '.e($record->payment_submitted_at->format('d M Y H:i'))
                             : '';
 
                         return new HtmlString(
                             '<div style="display:flex;flex-direction:column;gap:8px;max-width:360px;">'
-                            . '<a href="' . e($url) . '" target="_blank" rel="noreferrer">'
-                            . '<img src="' . e($url) . '" alt="Bukti pembayaran" style="width:100%;max-height:300px;object-fit:contain;border-radius:6px;border:1px solid #E5E7EB;background:#FAFAFA;" />'
-                            . '</a>'
-                            . '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#525252;">'
-                            . '<span>' . $time . '</span>'
-                            . '<a href="' . e($url) . '" target="_blank" rel="noreferrer" style="text-decoration:underline;font-weight:500;">Buka ukuran penuh</a>'
-                            . '</div></div>'
+                            .'<a href="'.e($url).'" target="_blank" rel="noreferrer">'
+                            .'<img src="'.e($url).'" alt="Bukti pembayaran" style="width:100%;max-height:300px;object-fit:contain;border-radius:6px;border:1px solid #E5E7EB;background:#FAFAFA;" />'
+                            .'</a>'
+                            .'<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#525252;">'
+                            .'<span>'.$time.'</span>'
+                            .'<a href="'.e($url).'" target="_blank" rel="noreferrer" style="text-decoration:underline;font-weight:500;">Buka ukuran penuh</a>'
+                            .'</div></div>'
                         );
                     }),
             ])->columns(2),
@@ -295,7 +296,7 @@ class OrderResource extends Resource
                     ->icon('heroicon-o-arrow-down-tray')
                     ->color('gray')
                     ->action(function () {
-                        $filename = 'rekap-pesanan-batik-daffa-' . now()->format('Y-m-d') . '.csv';
+                        $filename = 'rekap-pesanan-batik-daffa-'.now()->format('Y-m-d').'.csv';
 
                         return response()->streamDownload(function () {
                             $out = fopen('php://output', 'w');
@@ -307,28 +308,28 @@ class OrderResource extends Resource
                                     $items = $o->items->map(function ($i) {
                                         $meta = collect([$i->variant, $i->size])->filter()->implode(', ');
 
-                                        return ($i->product?->nama ?? 'Produk') . ($meta !== '' ? " ({$meta})" : '') . " x{$i->qty}";
+                                        return ($i->product?->nama ?? 'Produk').($meta !== '' ? " ({$meta})" : '')." x{$i->qty}";
                                     })->implode('; ');
                                     fputcsv($out, [
-                                        $o->order_code,
-                                        $o->created_at?->format('Y-m-d H:i'),
-                                        $o->recipient_name,
-                                        $o->phone,
-                                        $o->shipping_address,
-                                        $items,
-                                        match ($o->payment_method) {
+                                        self::sanitizeCsvCell($o->order_code),
+                                        self::sanitizeCsvCell($o->created_at?->format('Y-m-d H:i')),
+                                        self::sanitizeCsvCell($o->recipient_name),
+                                        self::sanitizeCsvCell($o->phone),
+                                        self::sanitizeCsvCell($o->shipping_address),
+                                        self::sanitizeCsvCell($items),
+                                        self::sanitizeCsvCell(match ($o->payment_method) {
                                             'transfer' => 'Transfer Bank',
                                             'dp50' => 'DP 50% (Transfer)',
                                             'ewallet' => 'QRIS / E-Wallet',
                                             'cod' => 'COD',
                                             default => $o->payment_method,
-                                        },
-                                        self::PAYMENT_LABELS[$o->payment_status ?: 'pending'] ?? $o->payment_status,
-                                        self::STATUS_LABELS[$o->status] ?? $o->status,
+                                        }),
+                                        self::sanitizeCsvCell(self::PAYMENT_LABELS[$o->payment_status ?: 'pending'] ?? $o->payment_status),
+                                        self::sanitizeCsvCell(self::STATUS_LABELS[$o->status] ?? $o->status),
                                         $o->subtotal,
                                         $o->shipping_cost,
                                         $o->grand_total,
-                                        $o->note ?? '',
+                                        self::sanitizeCsvCell($o->note ?? ''),
                                     ]);
                                 }
                             });
@@ -347,18 +348,18 @@ class OrderResource extends Resource
                     ->modalContent(function (Order $r): HtmlString {
                         $url = $r->resolvedPaymentProofUrl();
                         $sentAt = $r->payment_submitted_at?->format('d M Y H:i') ?? '-';
-                        $total = 'Rp ' . number_format((int) $r->grand_total, 0, ',', '.');
+                        $total = 'Rp '.number_format((int) $r->grand_total, 0, ',', '.');
                         $isDp = $r->payment_method === 'dp50';
                         $dpText = $isDp
-                            ? ' · DP 50%: <strong>Rp ' . number_format((int) ceil($r->grand_total / 2), 0, ',', '.') . '</strong>'
+                            ? ' · DP 50%: <strong>Rp '.number_format((int) ceil($r->grand_total / 2), 0, ',', '.').'</strong>'
                             : '';
 
                         return new HtmlString(
                             '<div style="display:flex;flex-direction:column;gap:12px;">'
-                            . '<div style="font-size:13px;color:#525252;">Penerima: <strong>' . e($r->recipient_name) . '</strong> · Total: <strong>' . e($total) . '</strong>' . $dpText . '<br>Dikirim: ' . e($sentAt) . '</div>'
-                            . '<a href="' . e($url) . '" target="_blank" rel="noreferrer">'
-                            . '<img src="' . e($url) . '" alt="Bukti pembayaran" style="width:100%;max-height:460px;object-fit:contain;border-radius:6px;border:1px solid #E5E7EB;background:#FAFAFA;" />'
-                            . '</a></div>'
+                            .'<div style="font-size:13px;color:#525252;">Penerima: <strong>'.e($r->recipient_name).'</strong> · Total: <strong>'.e($total).'</strong>'.$dpText.'<br>Dikirim: '.e($sentAt).'</div>'
+                            .'<a href="'.e($url).'" target="_blank" rel="noreferrer">'
+                            .'<img src="'.e($url).'" alt="Bukti pembayaran" style="width:100%;max-height:460px;object-fit:contain;border-radius:6px;border:1px solid #E5E7EB;background:#FAFAFA;" />'
+                            .'</a></div>'
                         );
                     })
                     ->modalSubmitAction(false)
@@ -411,10 +412,12 @@ class OrderResource extends Resource
                         ]);
 
                         if (filled($oldProof)) {
-                            if (Storage::disk('public')->exists($oldProof)) {
-                                Storage::disk('public')->delete($oldProof);
+                            foreach (['local', 'public'] as $diskName) {
+                                if (Storage::disk($diskName)->exists($oldProof)) {
+                                    Storage::disk($diskName)->delete($oldProof);
+                                }
                             }
-                            \App\Support\PersistentMedia::forget($oldProof);
+                            PersistentMedia::forget($oldProof);
                         }
 
                         Notification::make()
@@ -492,6 +495,17 @@ class OrderResource extends Resource
             ->poll('30s');
     }
 
+    /** Mencegah CSV Formula Injection (Excel/Calc DDE) pada nilai teks dari input pelanggan. */
+    public static function sanitizeCsvCell(mixed $value): string
+    {
+        $str = (string) ($value ?? '');
+        if ($str !== '' && preg_match('/^\s*[=+\-@\t\r]/', $str) === 1) {
+            return "'".$str;
+        }
+
+        return $str;
+    }
+
     /** Template pesan WhatsApp dari Admin ke Customer sesuai status pesanan. */
     public static function customerWaUrl(Order $order): string
     {
@@ -508,7 +522,7 @@ class OrderResource extends Resource
             ->map(function ($i) {
                 $meta = collect([$i->variant, $i->size])->filter()->implode(', ');
 
-                return ($i->product?->nama ?? 'Produk') . ($meta !== '' ? " ({$meta})" : '') . " x{$i->qty}";
+                return ($i->product?->nama ?? 'Produk').($meta !== '' ? " ({$meta})" : '')." x{$i->qty}";
             })
             ->implode(', ');
 

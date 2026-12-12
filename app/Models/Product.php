@@ -6,6 +6,7 @@ use App\Support\PersistentMedia;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Product extends Model
@@ -86,7 +87,7 @@ class Product extends Model
         $i = 2;
 
         while (static::where('slug', $slug)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists()) {
-            $slug = $base . '-' . $i++;
+            $slug = $base.'-'.$i++;
         }
 
         return $slug;
@@ -189,23 +190,39 @@ class Product extends Model
         return preg_match('/\b(pakaian|sarimbit|couple|busana|baju|kemeja|gamis|dress|tunik|blouse|kebaya|hem|outer)\b/u', $haystack) === 1;
     }
 
-    public function resolveVariantPrice(?string $variantName): int
+    /**
+     * Cocokkan nama varian dari klien terhadap varian resmi di DB secara ketat.
+     *
+     * @return array{name: string, full_name: string, price: int}|null
+     */
+    public function resolveCanonicalVariant(?string $variantName): ?array
     {
         $clean = trim((string) $variantName);
         if ($clean === '') {
-            return (int) $this->harga;
+            return null;
         }
 
         $needle = mb_strtolower($clean);
         foreach ($this->normalizedVariants() as $v) {
             $matchesFull = mb_strtolower($v['full_name']) === $needle;
             $matchesShort = mb_strtolower($v['name']) === $needle;
-            if (($matchesFull || $matchesShort) && ($v['harga'] ?? 0) > 0) {
-                return (int) $v['harga'];
+            if ($matchesFull || $matchesShort) {
+                return [
+                    'name' => $v['name'],
+                    'full_name' => $v['full_name'],
+                    'price' => ($v['harga'] ?? 0) > 0 ? (int) $v['harga'] : (int) $this->harga,
+                ];
             }
         }
 
-        return (int) $this->harga;
+        return null;
+    }
+
+    public function resolveVariantPrice(?string $variantName): int
+    {
+        $matched = $this->resolveCanonicalVariant($variantName);
+
+        return $matched ? $matched['price'] : (int) $this->harga;
     }
 
     public function category(): BelongsTo
@@ -213,12 +230,12 @@ class Product extends Model
         return $this->belongsTo(Category::class);
     }
 
-    public function orderItems(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
     }
 
-    public function reviews(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
     }

@@ -2,12 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\OrderResource;
+use App\Filament\Resources\ProductResource;
 use App\Models\Category;
+use App\Models\HeroSlide;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\SiteSetting;
 use App\Models\User;
+use App\Support\SeasonalEventConfig;
+use Database\Seeders\DatabaseSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ShopTest extends TestCase
@@ -65,7 +73,7 @@ class ShopTest extends TestCase
 
         // Halaman /pesanan tidak 404 dan bisa melacak kode pesanan
         $this->get('/pesanan')->assertStatus(200);
-        $this->get('/pesanan?code=' . $order->order_code)
+        $this->get('/pesanan?code='.$order->order_code)
             ->assertStatus(200)
             ->assertSee($order->order_code);
     }
@@ -78,7 +86,7 @@ class ShopTest extends TestCase
             'recipient_name' => 'Siti',
             'phone' => '081234567890',
             'shipping_address' => 'Cirebon',
-            'payment_method' => 'cod',
+            'payment_method' => 'transfer',
             'items' => [
                 ['product_id' => $product->id, 'size' => 'M', 'qty' => 4],
             ],
@@ -168,13 +176,13 @@ class ShopTest extends TestCase
         $this->actingAs($admin, 'admin')->get('/admin/pengaturan-pembayaran')->assertStatus(200);
 
         // Pengaturan rekening & QRIS tampil langsung di checkout
-        \App\Models\SiteSetting::setValue('pay_bank_account', '9988 7766 55');
+        SiteSetting::setValue('pay_bank_account', '9988 7766 55');
         $this->get('/checkout')
             ->assertStatus(200)
             ->assertSee('9988 7766 55');
 
         // Slide hero & banner kustom dari admin langsung tampil di Beranda
-        \App\Models\HeroSlide::create([
+        HeroSlide::create([
             'title' => 'Kampanye Batik Daffa 2026',
             'description' => 'Koleksi eksklusif langsung dari admin.',
             'cta_label' => 'Lihat Sekarang',
@@ -183,8 +191,8 @@ class ShopTest extends TestCase
             'sort_order' => 1,
             'is_active' => true,
         ]);
-        \App\Models\SiteSetting::setValue('featured_title', 'Koleksi Spesial Admin');
-        \App\Models\SiteSetting::setValue('featured_image', 'banners/custom-featured.jpg');
+        SiteSetting::setValue('featured_title', 'Koleksi Spesial Admin');
+        SiteSetting::setValue('featured_image', 'banners/custom-featured.jpg');
 
         $this->get('/')
             ->assertStatus(200)
@@ -225,7 +233,7 @@ class ShopTest extends TestCase
         // Update harga di admin langsung sinkron ke web & cart-sync API
         $product->update(['harga' => 495000]);
 
-        $this->get('/produk/' . $product->slug)
+        $this->get('/produk/'.$product->slug)
             ->assertStatus(200)
             ->assertSee('495000');
 
@@ -234,9 +242,9 @@ class ShopTest extends TestCase
             ->assertJsonPath('products.0.harga', 495000);
 
         // Route /storage/{path} menyajikan file foto yang sudah terupload di disk public
-        \Illuminate\Support\Facades\Storage::disk('public')->put('products/test-sync.txt', 'ok');
+        Storage::disk('public')->put('products/test-sync.txt', 'ok');
         $this->get('/storage/products/test-sync.txt')->assertStatus(200);
-        \Illuminate\Support\Facades\Storage::disk('public')->delete('products/test-sync.txt');
+        Storage::disk('public')->delete('products/test-sync.txt');
     }
 
     public function test_customer_can_confirm_order_completed_and_submit_star_review(): void
@@ -283,19 +291,19 @@ class ShopTest extends TestCase
 
     public function test_database_seeder_is_idempotent_for_production_deploys(): void
     {
-        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
 
         $first = Product::orderBy('id')->firstOrFail();
         $first->update(['harga' => 999000]);
 
         // Menjalankan seeder ulang tidak menimpa perubahan harga admin dan tidak menduplikasi data
-        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
 
         $this->assertEquals(999000, $first->fresh()->harga);
         $this->assertEquals(26, Product::count());
         $this->assertEquals(8, Product::where('is_best_seller', true)->count());
         $this->assertEquals(4, Product::where('is_new', true)->count());
-        $this->assertEquals(3, \App\Models\HeroSlide::count());
+        $this->assertEquals(3, HeroSlide::count());
         $this->assertEquals(3, Category::count());
     }
 
@@ -322,8 +330,8 @@ class ShopTest extends TestCase
             ->assertSee($atbm->nama);
 
         // Toggle QRIS ON dan COD OFF dari pengaturan admin langsung tercermin di Checkout
-        \App\Models\SiteSetting::setValue('pay_qris_enabled', '1');
-        \App\Models\SiteSetting::setValue('pay_cod_enabled', '0');
+        SiteSetting::setValue('pay_qris_enabled', '1');
+        SiteSetting::setValue('pay_cod_enabled', '0');
 
         $this->get('/checkout')
             ->assertStatus(200)
@@ -365,15 +373,15 @@ class ShopTest extends TestCase
             ->assertSee('Overlay Event &amp; Hari Besar', false);
 
         // Aktifkan preset Natal + foto popup manual + cek sanitasi URL berbahaya
-        \App\Models\SiteSetting::setValue('event_enabled', '1');
-        \App\Models\SiteSetting::setValue('event_preset', 'natal');
-        \App\Models\SiteSetting::setValue('event_particles', '1');
-        \App\Models\SiteSetting::setValue('event_ribbon', '1');
-        \App\Models\SiteSetting::setValue('event_modal', '1');
-        \App\Models\SiteSetting::setValue('event_modal_image', 'events/natal-banner.jpg');
-        \App\Models\SiteSetting::setValue('event_cta_url', 'javascript:alert(1)');
+        SiteSetting::setValue('event_enabled', '1');
+        SiteSetting::setValue('event_preset', 'natal');
+        SiteSetting::setValue('event_particles', '1');
+        SiteSetting::setValue('event_ribbon', '1');
+        SiteSetting::setValue('event_modal', '1');
+        SiteSetting::setValue('event_modal_image', 'events/natal-banner.jpg');
+        SiteSetting::setValue('event_cta_url', 'javascript:alert(1)');
 
-        $resolved = \App\Support\SeasonalEventConfig::current();
+        $resolved = SeasonalEventConfig::current();
         $this->assertTrue($resolved['enabled']);
         $this->assertSame('natal', $resolved['preset']);
         $this->assertSame('/storage/events/natal-banner.jpg', $resolved['modal_image']);
@@ -388,7 +396,7 @@ class ShopTest extends TestCase
 
     public function test_payment_proof_gate_admin_badge_and_strict_shipped_completion(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('public');
+        Storage::fake('local');
 
         $product = $this->seedSampleProduct(['stok' => 5]);
 
@@ -404,7 +412,7 @@ class ShopTest extends TestCase
 
         // 1. Pesanan transfer belum dibayar TIDAK masuk notifikasi antrean konfirmasi admin
         $this->assertSame('pending', $order->payment_status);
-        $this->assertNull(\App\Filament\Resources\OrderResource::getNavigationBadge());
+        $this->assertNull(OrderResource::getNavigationBadge());
 
         // 2. Pembeli tidak bisa mengirim konfirmasi bayar tanpa foto bukti pembayaran
         $this->post("/pesanan/{$order->order_code}/bukti-bayar", [])
@@ -412,7 +420,7 @@ class ShopTest extends TestCase
         $this->assertSame('pending', $order->fresh()->payment_status);
 
         // 3. Setelah pembeli mengunggah foto bukti bayar, status berubah 'submitted' & masuk badge admin
-        $proofFile = \Illuminate\Http\UploadedFile::fake()->image('bukti-transfer.jpg', 600, 800);
+        $proofFile = UploadedFile::fake()->image('bukti-transfer.jpg', 600, 800);
         $this->post("/pesanan/{$order->order_code}/bukti-bayar", ['proof' => $proofFile])
             ->assertRedirect(route('order.show', $order->order_code));
 
@@ -420,8 +428,8 @@ class ShopTest extends TestCase
         $this->assertSame('submitted', $order->payment_status);
         $this->assertNotNull($order->payment_proof);
         $this->assertNotNull($order->payment_submitted_at);
-        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($order->payment_proof);
-        $this->assertSame('1', \App\Filament\Resources\OrderResource::getNavigationBadge());
+        Storage::disk('local')->assertExists($order->payment_proof);
+        $this->assertSame('1', OrderResource::getNavigationBadge());
 
         // 4. Saat status masih 'diproses', konsumen TIDAK BOLEH bisa mengonfirmasi pesanan diterima
         $order->update(['payment_status' => 'paid', 'status' => 'diproses']);
@@ -525,7 +533,7 @@ class ShopTest extends TestCase
         $sarimbitCat = Category::create(['slug' => 'sarimbit', 'nama' => 'Sarimbit']);
 
         // Simulasi admin membuat 1 produk SARIMBIT dan mengunggah beberapa foto motif sekaligus
-        $merged = \App\Filament\Resources\ProductResource::mergeBulkVariantPhotos([
+        $merged = ProductResource::mergeBulkVariantPhotos([
             'category_id' => $sarimbitCat->id,
             'nama' => 'SARIMBIT',
             'harga' => 275_000,
@@ -642,11 +650,11 @@ class ShopTest extends TestCase
 
     public function test_uploaded_photos_survive_ephemeral_disk_wipe_via_persistent_media_table(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('public');
+        Storage::fake('public');
 
-        $fakeImg = \Illuminate\Http\UploadedFile::fake()->image('sarimbit.jpg', 400, 500);
+        $fakeImg = UploadedFile::fake()->image('sarimbit.jpg', 400, 500);
         $stored = $fakeImg->store('products/variants', 'public');
-        $originalBytes = \Illuminate\Support\Facades\Storage::disk('public')->get($stored);
+        $originalBytes = Storage::disk('public')->get($stored);
 
         $cat = Category::firstOrCreate(['slug' => 'kain'], ['nama' => 'Kain']);
         $product = Product::create([
@@ -667,21 +675,21 @@ class ShopTest extends TestCase
         $this->assertDatabaseHas('media_files', ['path' => $stored]);
 
         // Simulasikan redeploy Laravel Cloud yang menghapus seluruh isi disk lokal ephemeral
-        \Illuminate\Support\Facades\Storage::disk('public')->delete($stored);
-        $this->assertFalse(\Illuminate\Support\Facades\Storage::disk('public')->exists($stored));
+        Storage::disk('public')->delete($stored);
+        $this->assertFalse(Storage::disk('public')->exists($stored));
 
         // Permintaan /storage/{path} tetap mengembalikan 200 dengan byte gambar asli dan memulihkan cache disk
         $response = $this->get('/storage/'.$stored);
         $response->assertStatus(200);
         $this->assertSame($originalBytes, $response->getContent());
-        $this->assertTrue(\Illuminate\Support\Facades\Storage::disk('public')->exists($stored));
+        $this->assertTrue(Storage::disk('public')->exists($stored));
     }
 
     public function test_multiple_variant_groups_can_each_upload_multiple_photos_in_one_save(): void
     {
         $cat = Category::firstOrCreate(['slug' => 'kain'], ['nama' => 'Kain']);
 
-        $merged = \App\Filament\Resources\ProductResource::mergeBulkVariantPhotos([
+        $merged = ProductResource::mergeBulkVariantPhotos([
             'category_id' => $cat->id,
             'nama' => 'SARIMBIT LENGKAP',
             'harga' => 650_000,

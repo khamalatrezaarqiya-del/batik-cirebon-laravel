@@ -33,7 +33,7 @@ class ProductResource extends Resource
         return (string) Product::where('is_active', true)->count();
     }
 
-    public static function getNavigationBadgeColor(): string | array | null
+    public static function getNavigationBadgeColor(): string|array|null
     {
         return 'gray';
     }
@@ -310,7 +310,7 @@ class ProductResource extends Resource
 
                 Tables\Columns\TextColumn::make('harga')
                     ->label('Harga Web')
-                    ->formatStateUsing(fn ($state) => 'Rp ' . number_format((int) $state, 0, ',', '.'))
+                    ->formatStateUsing(fn ($state) => 'Rp '.number_format((int) $state, 0, ',', '.'))
                     ->weight('semibold')
                     ->sortable(),
 
@@ -393,7 +393,7 @@ class ProductResource extends Resource
                     ->icon('heroicon-o-arrow-down-tray')
                     ->color('gray')
                     ->action(function () {
-                        $filename = 'stok-produk-batik-daffa-' . now()->format('Y-m-d') . '.csv';
+                        $filename = 'stok-produk-batik-daffa-'.now()->format('Y-m-d').'.csv';
 
                         return response()->streamDownload(function () {
                             $out = fopen('php://output', 'w');
@@ -404,12 +404,12 @@ class ProductResource extends Resource
                                 foreach ($rows as $p) {
                                     fputcsv($out, [
                                         $p->id,
-                                        $p->nama,
-                                        $p->category?->nama ?? '',
-                                        Product::MOTIF_OPTIONS[$p->motif] ?? $p->motif,
-                                        Product::BAHAN_OPTIONS[$p->bahan] ?? ($p->bahan ?? ''),
-                                        Product::TEKNIK_OPTIONS[$p->teknik] ?? ($p->teknik ?? ''),
-                                        Product::GENDER_OPTIONS[$p->gender] ?? ($p->gender ?? ''),
+                                        OrderResource::sanitizeCsvCell($p->nama),
+                                        OrderResource::sanitizeCsvCell($p->category?->nama ?? ''),
+                                        OrderResource::sanitizeCsvCell(Product::MOTIF_OPTIONS[$p->motif] ?? $p->motif),
+                                        OrderResource::sanitizeCsvCell(Product::BAHAN_OPTIONS[$p->bahan] ?? ($p->bahan ?? '')),
+                                        OrderResource::sanitizeCsvCell(Product::TEKNIK_OPTIONS[$p->teknik] ?? ($p->teknik ?? '')),
+                                        OrderResource::sanitizeCsvCell(Product::GENDER_OPTIONS[$p->gender] ?? ($p->gender ?? '')),
                                         $p->harga,
                                         $p->stok,
                                         $p->is_best_seller ? 'Ya' : 'Tidak',
@@ -463,7 +463,7 @@ class ProductResource extends Resource
 
                         Notification::make()
                             ->title('Harga & stok diperbarui')
-                            ->body("{$record->nama} sekarang Rp " . number_format($record->harga, 0, ',', '.') . ' di web.')
+                            ->body("{$record->nama} sekarang Rp ".number_format($record->harga, 0, ',', '.').' di web.')
                             ->success()
                             ->send();
                     }),

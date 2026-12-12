@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\OrderResource;
 use App\Models\Category;
 use App\Models\HeroSlide;
 use App\Models\Order;
@@ -11,6 +12,7 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
@@ -96,6 +98,7 @@ class SecurityAuditTest extends TestCase
      */
     public function test_unverified_webhook_endpoints_do_not_exist_and_cannot_mark_order_paid(): void
     {
+        SiteSetting::setValue('pay_qris_enabled', '1');
         $product = $this->createSampleProduct();
         $this->post('/checkout', [
             'recipient_name' => 'Dewi',
@@ -326,7 +329,7 @@ class SecurityAuditTest extends TestCase
             'recipient_name' => 'Buyer',
             'phone' => '081234567890',
             'shipping_address' => 'Jl. Contoh No. 10, Cirebon',
-            'payment_method' => 'cod',
+            'payment_method' => 'transfer',
             'items' => [
                 ['product_id' => $product->id, 'size' => 'S', 'qty' => 6],
                 ['product_id' => $product->id, 'size' => 'M', 'qty' => 6],
@@ -340,7 +343,7 @@ class SecurityAuditTest extends TestCase
             'recipient_name' => 'Buyer',
             'phone' => '------------',
             'shipping_address' => 'Jl. Contoh No. 10, Cirebon',
-            'payment_method' => 'cod',
+            'payment_method' => 'transfer',
             'items' => [
                 ['product_id' => $product->id, 'size' => 'XXXL', 'qty' => 1],
             ],
@@ -364,7 +367,7 @@ class SecurityAuditTest extends TestCase
             'recipient_name' => 'Pelanggan Uji',
             'phone' => '081233334444',
             'shipping_address' => 'Jl. Pemuda No. 15, Cirebon',
-            'payment_method' => 'cod',
+            'payment_method' => 'transfer',
             'items' => [['product_id' => $product->id, 'size' => 'M', 'qty' => 1]],
         ]);
         $order = Order::firstOrFail();
@@ -471,5 +474,170 @@ class SecurityAuditTest extends TestCase
         $safeRes->assertHeader('X-Content-Type-Options', 'nosniff');
 
         Storage::disk('public')->delete(['banners/unsafe.svg', 'banners/safe.txt']);
+    }
+
+    /**
+     * Post-update audit NEW-SEC-01: Disabled payment methods (e.g. COD/QRIS OFF) must be rejected server-side.
+     */
+    public function test_checkout_rejects_disabled_payment_methods_server_side(): void
+    {
+        $product = $this->createSampleProduct(['stok' => 5]);
+        SiteSetting::setValue('pay_cod_enabled', '0');
+        SiteSetting::setValue('pay_qris_enabled', '0');
+
+        $this->post('/checkout', [
+            'recipient_name' => 'Buyer COD',
+            'phone' => '081234567890',
+            'shipping_address' => 'Jl. Panembahan No. 5, Cirebon',
+            'payment_method' => 'cod',
+            'items' => [['product_id' => $product->id, 'size' => 'L', 'qty' => 1]],
+        ])->assertSessionHasErrors('payment_method');
+
+        $this->post('/checkout', [
+            'recipient_name' => 'Buyer QRIS',
+            'phone' => '081234567890',
+            'shipping_address' => 'Jl. Panembahan No. 5, Cirebon',
+            'payment_method' => 'ewallet',
+            'items' => [['product_id' => $product->id, 'size' => 'L', 'qty' => 1]],
+        ])->assertSessionHasErrors('payment_method');
+
+        $this->assertSame(0, Order::count());
+        $this->assertSame(5, $product->fresh()->stok);
+    }
+
+    /**
+     * Post-update audit NEW-SEC-02: Payment proof receipts must be private, authorized, non-publicly cached, and persistent.
+     */
+    public function test_payment_proof_is_stored_privately_and_enforces_strict_authorization(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $admin = User::factory()->create(['is_admin' => true]);
+        $product = $this->createSampleProduct(['stok' => 5]);
+
+        $this->actingAs($owner)->post('/checkout', [
+            'recipient_name' => 'Pemilik Bukti',
+            'phone' => '081299990000',
+            'shipping_address' => 'Jl. Trusmi No. 22, Cirebon',
+            'payment_method' => 'transfer',
+            'items' => [['product_id' => $product->id, 'size' => 'M', 'qty' => 1]],
+        ])->assertRedirect();
+
+        $order = Order::firstOrFail();
+        $proofFile = UploadedFile::fake()->image('resi-bca.jpg', 400, 600);
+
+        // Unauthorized user cannot upload payment proof
+        $this->actingAs($otherUser)
+            ->post("/pesanan/{$order->order_code}/bukti-bayar", ['proof' => $proofFile])
+            ->assertForbidden();
+
+        // Owner uploads payment proof -> stored on private 'local' disk (NOT public)
+        $this->actingAs($owner)
+            ->post("/pesanan/{$order->order_code}/bukti-bayar", ['proof' => $proofFile])
+            ->assertRedirect(route('order.show', $order->order_code));
+
+        $order->refresh();
+        Storage::disk('local')->assertExists($order->payment_proof);
+        Storage::disk('public')->assertMissing($order->payment_proof);
+
+        // Public /storage/payment-proofs/... route MUST always return 404
+        $this->get('/storage/'.$order->payment_proof)->assertNotFound();
+
+        // Another user and unauthenticated visitor receive 403 on private proof endpoint
+        $this->actingAs($otherUser)->get("/pesanan/{$order->order_code}/bukti-bayar")->assertForbidden();
+        auth('web')->logout();
+        $this->flushSession();
+        $this->get("/pesanan/{$order->order_code}/bukti-bayar")->assertForbidden();
+
+        // Owner and Admin receive 200 with private no-store headers, even after local disk wipe (restored from media_files)
+        Storage::disk('local')->delete($order->payment_proof);
+        $ownerRes = $this->actingAs($owner)->get("/pesanan/{$order->order_code}/bukti-bayar");
+        $ownerRes->assertOk();
+        $this->assertStringContainsString('no-store', (string) $ownerRes->headers->get('Cache-Control'));
+        $ownerRes->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->actingAs($admin, 'admin')->get("/pesanan/{$order->order_code}/bukti-bayar")->assertOk();
+    }
+
+    /**
+     * Post-update audit NEW-SEC-04: Spoofed product variants must be rejected rather than falling back to cheaper base price.
+     */
+    public function test_checkout_rejects_spoofed_product_variant_and_strips_variant_on_non_variant_products(): void
+    {
+        $variantProduct = $this->createSampleProduct([
+            'harga' => 250000,
+            'stok' => 10,
+            'variants' => [
+                ['name' => 'Paket Lengkap', 'tipe' => 'Sarung, Selendang & Pola Kemeja', 'harga' => 850000],
+            ],
+        ]);
+
+        // Submitting a slightly altered variant name must be rejected instead of charging 250k
+        $this->post('/checkout', [
+            'recipient_name' => 'Buyer Varian',
+            'phone' => '081234567890',
+            'shipping_address' => 'Jl. Panembahan No. 8, Cirebon',
+            'payment_method' => 'transfer',
+            'items' => [[
+                'product_id' => $variantProduct->id,
+                'variant' => 'Sarung, Selendang & Pola Kemeja - Paket Lengkap (Promo)',
+                'qty' => 1,
+            ]],
+        ])->assertSessionHasErrors('items');
+
+        $this->assertSame(0, Order::count());
+
+        // Arbitrary variant text on a product with NO variants is silently stripped
+        $plainProduct = $this->createSampleProduct(['harga' => 200000, 'stok' => 5, 'variants' => null]);
+        $this->post('/checkout', [
+            'recipient_name' => 'Buyer Biasa',
+            'phone' => '081234567890',
+            'shipping_address' => 'Jl. Panembahan No. 8, Cirebon',
+            'payment_method' => 'transfer',
+            'items' => [[
+                'product_id' => $plainProduct->id,
+                'variant' => '=HYPERLINK("http://evil.example")',
+                'qty' => 1,
+            ]],
+        ])->assertRedirect();
+
+        $order = Order::with('items')->firstOrFail();
+        $this->assertNull($order->items->first()->variant);
+    }
+
+    /**
+     * Post-update audit NEW-SEC-03 & NEW-SEC-05: CSV formula injection protection, admin nota RBAC, and Ziggy route hiding.
+     */
+    public function test_csv_export_neutralizes_formulas_and_admin_nota_is_protected_and_hidden_from_ziggy(): void
+    {
+        $this->assertSame("'=CMD|' /C calc'!A0", OrderResource::sanitizeCsvCell("=CMD|' /C calc'!A0"));
+        $this->assertSame("'+1+1", OrderResource::sanitizeCsvCell('+1+1'));
+        $this->assertSame("'-2+3", OrderResource::sanitizeCsvCell('-2+3'));
+        $this->assertSame("'@SUM(A1:A2)", OrderResource::sanitizeCsvCell('@SUM(A1:A2)'));
+        $this->assertSame("' =1+1", OrderResource::sanitizeCsvCell(' =1+1'));
+        $this->assertSame('Budi Santoso', OrderResource::sanitizeCsvCell('Budi Santoso'));
+
+        // Storefront HTML must not expose admin.orders.nota in Ziggy @routes
+        $this->get('/')->assertOk()->assertDontSee('admin.orders.nota')->assertDontSee('admin-nota');
+
+        // Non-admin user authenticated on admin guard must still get 403 on /admin-nota/{id}
+        $nonAdmin = User::factory()->create(['is_admin' => false]);
+        $order = Order::create([
+            'order_code' => 'ORD-NOTA000001',
+            'recipient_name' => 'Test',
+            'phone' => '081234567890',
+            'shipping_address' => 'Cirebon',
+            'payment_method' => 'transfer',
+            'payment_status' => 'pending',
+            'subtotal' => 250000,
+            'shipping_cost' => 0,
+            'grand_total' => 250000,
+            'status' => 'baru',
+        ]);
+
+        $this->actingAs($nonAdmin, 'admin')->get("/admin-nota/{$order->id}")->assertForbidden();
     }
 }
