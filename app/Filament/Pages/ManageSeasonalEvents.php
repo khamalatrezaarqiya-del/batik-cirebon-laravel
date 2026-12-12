@@ -112,8 +112,8 @@ class ManageSeasonalEvents extends Page implements HasForms
 
                         Forms\Components\Grid::make(['default' => 1, 'md' => 3])->schema([
                             Forms\Components\Toggle::make('event_particles')
-                                ->label('Efek Partikel & Ornamen Layar')
-                                ->helperText('Salju blue ice & pohon Natal, bulan sabit & lampion, ketupat, kembang api, serta hiasan sudut layar (tidak menghalangi klik).'),
+                                ->label('Efek Partikel Layar')
+                                ->helperText('Partikel ringan bertema event seperti salju blue ice, lampion, ketupat, atau kembang api (tidak menghalangi klik).'),
 
                             Forms\Components\Toggle::make('event_ribbon')
                                 ->label('Pita Pengumuman Atas')

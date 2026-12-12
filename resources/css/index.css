@@ -4176,40 +4176,6 @@ h1, h2, h3, h4 {
   }
 }
 
-/* Festive non-blocking corner ornaments (Christmas Trees, Lanterns, Ketupat, Mega Mendung) */
-.event-corner-decor {
-  position: fixed;
-  bottom: 0;
-  z-index: 44;
-  width: 126px;
-  pointer-events: none;
-  opacity: .92;
-  filter: drop-shadow(0 4px 12px rgba(15, 23, 42, 0.14));
-  animation: cornerGentleFloat 5.5s ease-in-out infinite alternate;
-}
-.event-corner-left {
-  left: 0;
-}
-.event-corner-right {
-  right: 0;
-  transform: scaleX(-1);
-  animation-name: cornerGentleFloatRight;
-}
-.event-corner-decor svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-@keyframes cornerGentleFloat {
-  from { transform: translateY(0); }
-  to { transform: translateY(-4px); }
-}
-@keyframes cornerGentleFloatRight {
-  from { transform: scaleX(-1) translateY(0); }
-  to { transform: scaleX(-1) translateY(-4px); }
-}
-
 .event-modal-backdrop {
   z-index: 135;
 }
@@ -5406,10 +5372,6 @@ h1, h2, h3, h4 {
   .event-p-desktop-only {
     display: none;
   }
-  .event-corner-decor {
-    width: 72px;
-    opacity: .84;
-  }
   .event-modal-hero {
     aspect-ratio: 16 / 9.5;
   }
@@ -5503,8 +5465,7 @@ h1, h2, h3, h4 {
     background: #FFFFFF;
   }
   .tactile-ripple,
-  .event-particles,
-  .event-corner-decor {
+  .event-particles {
     display: none;
   }
   .heritage-marquee-track {

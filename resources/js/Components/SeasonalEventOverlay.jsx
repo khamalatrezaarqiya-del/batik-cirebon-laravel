@@ -316,120 +316,6 @@ function FestiveParticleSvg({ preset, variant = 0, size = 20 }) {
   )
 }
 
-/** Rich bottom-corner festive ornament frame (non-blocking, responsive) */
-function FestiveCornerDecor({ preset }) {
-  if (preset === 'natal') {
-    return (
-      <svg viewBox="0 0 140 120" fill="none" aria-hidden="true">
-        {/* Background Frosted Pine */}
-        <polygon points="96,26 68,84 124,84" fill="#166534" opacity="0.88" />
-        <polygon points="96,46 62,106 130,106" fill="#14532D" opacity="0.92" />
-        <polygon points="96,22 98,27 103,27.5 99,31 100,36 96,33.5 92,36 93,31 89,27.5 94,27" fill="#F59E0B" />
-        {/* Main Christmas Tree */}
-        <polygon points="48,14 22,58 74,58" fill="#15803D" />
-        <polygon points="48,38 14,88 82,88" fill="#166534" />
-        <polygon points="48,62 6,114 90,114" fill="#14532D" />
-        <polygon points="48,6 50.6,12 57,12.6 52,16.8 53.5,23 48,19.6 42.5,23 44,16.8 39,12.6 45.4,12" fill="#FBBF24" />
-        {/* Ornaments & Blue Ice Snowflakes */}
-        <circle cx="38" cy="52" r="4" fill="#DC2626" />
-        <circle cx="58" cy="70" r="4.2" fill="#38BDF8" />
-        <circle cx="34" cy="84" r="4.2" fill="#FBBF24" />
-        <circle cx="62" cy="96" r="4.5" fill="#DC2626" />
-        <circle cx="48" cy="100" r="3.6" fill="#7DD3FC" />
-        <circle cx="96" cy="72" r="3.5" fill="#38BDF8" />
-        <circle cx="106" cy="92" r="3.5" fill="#DC2626" />
-        {/* Ice-blue snow crust */}
-        <path d="M0 116 Q35 104 70 114 T140 112 L140 120 L0 120 Z" fill="#BAE6FD" opacity="0.85" />
-        <path d="M18 30v14M11 37h14M13 32l10 10M23 32 13 42" stroke="#0284C7" strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M118 42v12M112 48h12M114 44l8 8M122 44l-8 8" stroke="#38BDF8" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    )
-  }
-
-  if (preset === 'ramadan') {
-    return (
-      <svg viewBox="0 0 130 120" fill="none" aria-hidden="true">
-        <path d="M0 120 Q38 82 76 106 Q104 86 130 120 Z" fill="#065F46" opacity="0.2" />
-        <path d="M40 0v32" stroke="#D97706" strokeWidth="2" />
-        <path d="M28 42 Q40 28 52 42 Z" fill="#B45309" />
-        <path d="M26 42h28l-4 32H30l-4-32Z" fill="#059669" stroke="#D97706" strokeWidth="2" />
-        <ellipse cx="40" cy="58" rx="6" ry="9" fill="#FDE047" />
-        <path d="M29 74h22l-4 7H33l-4-7Z" fill="#B45309" />
-        <path d="M98 30 A18 18 0 1 1 80 12 A14 14 0 1 0 98 30 Z" fill="#D97706" />
-        <path d="M84 62l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#F59E0B" />
-      </svg>
-    )
-  }
-
-  if (preset === 'idul_fitri') {
-    return (
-      <svg viewBox="0 0 130 120" fill="none" aria-hidden="true">
-        <path d="M44 10v16" stroke="#D97706" strokeWidth="2.2" strokeLinecap="round" />
-        <polygon points="44,26 70,52 44,78 18,52" fill="#15803D" stroke="#FBBF24" strokeWidth="2.2" />
-        <path d="M31 39 57 65M57 39 31 65" stroke="#86EFAC" strokeWidth="2" />
-        <path d="M38 78 30 96M50 78l8 18" stroke="#15803D" strokeWidth="2.6" strokeLinecap="round" />
-        <path d="M92 38v12" stroke="#D97706" strokeWidth="2" strokeLinecap="round" />
-        <polygon points="92,50 110,68 92,86 74,68" fill="#16A34A" stroke="#FBBF24" strokeWidth="2" />
-        <path d="M83 59 101 77M101 59 83 77" stroke="#DCFCE7" strokeWidth="1.6" />
-        <path d="M88 86 83 99M96 86l5 13" stroke="#16A34A" strokeWidth="2.2" strokeLinecap="round" />
-      </svg>
-    )
-  }
-
-  if (preset === 'imlek') {
-    return (
-      <svg viewBox="0 0 130 120" fill="none" aria-hidden="true">
-        <path d="M44 4v14" stroke="#D97706" strokeWidth="2.2" />
-        <rect x="33" y="18" width="22" height="6" rx="2" fill="#F59E0B" />
-        <ellipse cx="44" cy="46" rx="24" ry="22" fill="#DC2626" stroke="#F59E0B" strokeWidth="2" />
-        <path d="M44 24c9 6 9 38 0 44M44 24c-9 6-9 38 0 44" stroke="#FDE047" strokeWidth="1.6" />
-        <rect x="33" y="68" width="22" height="6" rx="2" fill="#F59E0B" />
-        <path d="M39 74v18M44 74v24M49 74v18" stroke="#D97706" strokeWidth="2" strokeLinecap="round" />
-        <circle cx="96" cy="54" r="6" fill="#EC4899" />
-        <circle cx="106" cy="60" r="6" fill="#F472B6" />
-        <circle cx="102" cy="71" r="6" fill="#EC4899" />
-        <circle cx="90" cy="71" r="6" fill="#F472B6" />
-        <circle cx="86" cy="60" r="6" fill="#EC4899" />
-        <circle cx="96" cy="64" r="4" fill="#FBBF24" />
-      </svg>
-    )
-  }
-
-  if (preset === 'hari_batik') {
-    return (
-      <svg viewBox="0 0 140 100" fill="none" aria-hidden="true">
-        <path d="M6 88c0-20 20-20 20 0 0-28 36-28 36 0 0-28 36-28 36 0 0-20 20-20 20 0" stroke="#1D4ED8" strokeWidth="5" strokeLinecap="round" opacity="0.72" />
-        <path d="M18 82c0-15 16-15 16 0 0-22 28-22 28 0 0-22 28-22 28 0" stroke="#B45309" strokeWidth="3.5" strokeLinecap="round" opacity="0.82" />
-        <path d="M32 76c8-12 20-12 28 0 8-12 20-12 28 0" stroke="#D97706" strokeWidth="2.4" strokeLinecap="round" />
-      </svg>
-    )
-  }
-
-  if (preset === 'kemerdekaan') {
-    return (
-      <svg viewBox="0 0 140 100" fill="none" aria-hidden="true">
-        <path d="M0 78 Q35 50 70 74 T140 62 L140 84 Q105 96 70 86 T0 94 Z" fill="#DC2626" opacity="0.85" />
-        <path d="M0 94 Q35 80 70 92 T140 84 L140 100 L0 100 Z" fill="#F4F4F5" stroke="#E4E4E7" />
-        <polygon points="34,30 37.5,38 46,39 39.5,44.5 41.2,53 34,48.5 26.8,53 28.5,44.5 22,39 30.5,38" fill="#D97706" />
-      </svg>
-    )
-  }
-
-  // Tahun Baru & Pameran Firework / Starburst Corner
-  return (
-    <svg viewBox="0 0 130 110" fill="none" aria-hidden="true">
-      <g stroke="#D97706" strokeWidth="2.2" strokeLinecap="round">
-        <path d="M46 22v14M46 66v14M18 51h14M60 51h14M26 31l10 10M56 61l10 10M66 31L56 41M36 61 26 71" />
-      </g>
-      <circle cx="46" cy="51" r="4" fill="#F59E0B" />
-      <g stroke="#2563EB" strokeWidth="1.8" strokeLinecap="round">
-        <path d="M96 48v10M96 78v10M76 68h10M106 68h10M82 54l7 7M103 75l7 7M110 54l-7 7M89 75l-7 7" />
-      </g>
-      <circle cx="96" cy="68" r="3" fill="#38BDF8" />
-    </svg>
-  )
-}
-
 /** Rich Bespoke Built-In Popup Artwork per Holiday/Event (used when admin hasn't uploaded a manual photo) */
 function EventPopupScene({ preset }) {
   if (preset === 'natal') {
@@ -909,36 +795,26 @@ export function SeasonalEventAtmosphere({ event, lang = 'id' }) {
   return (
     <>
       {event.particles && (
-        <>
-          <div
-            className={`event-particles event-intensity-${event.intensity || 'subtle'}`}
-            aria-hidden="true"
-          >
-            {particles.map((p, idx) => (
-              <span
-                key={`${event.preset}-${idx}`}
-                className={`event-particle${p.mobile ? '' : ' event-p-desktop-only'}`}
-                style={{
-                  left: p.left,
-                  color: theme.colors[p.colorIdx % theme.colors.length],
-                  '--p-dur': `${p.dur}s`,
-                  '--p-delay': `${p.delay}s`,
-                  '--p-drift': `${p.drift}px`,
-                }}
-              >
-                <FestiveParticleSvg preset={event.preset} variant={p.shape} size={p.size} />
-              </span>
-            ))}
-          </div>
-
-          {/* Non-blocking festive corner ornaments (e.g. Christmas Trees + Ice Snow, Lanterns, Ketupat, Mega Mendung) */}
-          <div className="event-corner-decor event-corner-left" aria-hidden="true">
-            <FestiveCornerDecor preset={event.preset} />
-          </div>
-          <div className="event-corner-decor event-corner-right" aria-hidden="true">
-            <FestiveCornerDecor preset={event.preset} />
-          </div>
-        </>
+        <div
+          className={`event-particles event-intensity-${event.intensity || 'subtle'}`}
+          aria-hidden="true"
+        >
+          {particles.map((p, idx) => (
+            <span
+              key={`${event.preset}-${idx}`}
+              className={`event-particle${p.mobile ? '' : ' event-p-desktop-only'}`}
+              style={{
+                left: p.left,
+                color: theme.colors[p.colorIdx % theme.colors.length],
+                '--p-dur': `${p.dur}s`,
+                '--p-delay': `${p.delay}s`,
+                '--p-drift': `${p.drift}px`,
+              }}
+            >
+              <FestiveParticleSvg preset={event.preset} variant={p.shape} size={p.size} />
+            </span>
+          ))}
+        </div>
       )}
 
       {modalOpen && (
