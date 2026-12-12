@@ -60,10 +60,10 @@ export default function Home({ featured = [], newest = [], categories = [], hero
 
   const banner = featuredBanner || {
     label: lang === 'en' ? 'Signature Capsule' : 'Koleksi Pilihan',
-    title: lang === 'en' ? 'Mega Mendung & Singaan Essentials' : 'Harmoni Mega Mendung & Singaan',
+    title: lang === 'en' ? 'Mega Mendung & Singaan Essentials' : 'Harmoni Mega Mendung dan Singaan',
     description:
       lang === 'en'
-        ? 'Curated coastal motifs in warm earth tones, crafted on Viscose, Doby, Cotton, and exclusive ATBM fabrics.'
+        ? 'Curated coastal motifs in refined tones, crafted on Viscose, Doby, Cotton, and exclusive ATBM fabrics.'
         : 'Perpaduan corak pesisiran khas Cirebon pada bahan Viscose, Doby, Katun, hingga ATBM untuk beragam momen.',
     ctaLabel: lang === 'en' ? 'Explore Collection' : 'Lihat Koleksi Mega Mendung',
     ctaHref: '/katalog?motif=mega',
@@ -91,17 +91,17 @@ export default function Home({ featured = [], newest = [], categories = [], hero
     : [
         {
           kicker: 'CORAK PESISIRAN',
-          title: 'Mega Mendung & Singaan',
+          title: 'Mega Mendung dan Singaan',
           desc: 'Berkarya sejak tahun 2000-an di Panembahan, Plered dengan teknik batik tulis, cap, dan kombinasi canting tembaga.',
         },
         {
           kicker: 'EMPAT BAHAN PILIHAN',
-          title: 'Viscose, Doby, Katun & ATBM',
+          title: 'Viscose, Doby, Katun, dan ATBM',
           desc: 'Dikerjakan oleh 12 pengrajin lokal, mulai selendang batik cap harian hingga kain batik tulis ATBM kelas koleksi.',
         },
         {
           kicker: 'RITEL HINGGA GROSIR',
-          title: 'Layanan Personal & B2B',
+          title: 'Layanan Personal dan B2B',
           desc: 'Melayani ukuran pribadi, seragam keluarga, grosir partai besar, konsinyasi, serta kemudahan DP 50%.',
         },
       ]
@@ -176,7 +176,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
               <span className="editorial-kicker editorial-kicker-light">
                 {lang === 'en' ? 'READY TO WEAR' : 'BUSANA SIAP PAKAI'}
               </span>
-              <h3>{lang === 'en' ? 'Men & Women Collection' : 'Koleksi Pria & Wanita'}</h3>
+              <h3>{lang === 'en' ? 'Men & Women Collection' : 'Koleksi Pria dan Wanita'}</h3>
               <span className="editorial-cta-line">
                 {lang === 'en' ? 'Shop Apparel' : 'Belanja Busana'}
               </span>
@@ -193,7 +193,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
               <span className="editorial-kicker editorial-kicker-light">
                 {lang === 'en' ? 'ARTISAN TEXTILES' : 'KAIN LEMBARAN'}
               </span>
-              <h3>{lang === 'en' ? 'Hand-Drawn & ATBM Fabrics' : 'Kain Tulis & ATBM Cirebon'}</h3>
+              <h3>{lang === 'en' ? 'Hand-Drawn & ATBM Fabrics' : 'Kain Tulis dan ATBM Cirebon'}</h3>
               <span className="editorial-cta-line">
                 {lang === 'en' ? 'Explore Fabrics' : 'Jelajahi Kain'}
               </span>
@@ -279,7 +279,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
 
           <div className="atelier-strip-foot">
             <Link className="editorial-link-upper" href="/tentang">
-              {lang === 'en' ? 'Read Our Story & B2B Profile' : 'Baca Profil Usaha & Info Grosir'}
+              {lang === 'en' ? 'Read Our Story & B2B Profile' : 'Baca Profil Usaha dan Info Grosir'}
             </Link>
           </div>
         </div>
@@ -307,38 +307,40 @@ export default function Home({ featured = [], newest = [], categories = [], hero
         </div>
       </section>
 
-      {/* Section 8: Custom & Wholesale B2B Consultation Banner */}
-      <section className="section">
-        <div className="custom-highlight reveal">
-          <div className="custom-highlight-copy">
-            <span className="custom-highlight-kicker">
-              {lang === 'en' ? 'CUSTOM & WHOLESALE SERVICE' : 'LAYANAN CUSTOM & GROSIR B2B'}
-            </span>
-            <h2>
-              {lang === 'en' ? 'Looking for Custom Batik or Wholesale?' : 'Ingin Pesan Batik Custom atau Grosir?'}
-            </h2>
-            <p>
-              {lang === 'en'
-                ? 'Discuss custom motifs, fabrics (Viscose, Doby, ATBM, Cotton), personal measurements, family uniforms, or reseller and consignment partnerships directly with Batik Daffa.'
-                : 'Diskusikan pilihan motif pesisiran, jenis bahan (Viscose, Doby, ATBM, Katun), ukuran pribadi, seragam instansi, hingga kerja sama grosir dan konsinyasi langsung bersama tim Batik Daffa.'}
-            </p>
-          </div>
+      {/* Section 8: Neutral Full-Width Custom & Wholesale Consultation Band */}
+      <section className="custom-band">
+        <div className="container">
+          <div className="custom-highlight reveal">
+            <div className="custom-highlight-copy">
+              <span className="editorial-kicker">
+                {lang === 'en' ? 'CUSTOM & WHOLESALE SERVICE' : 'LAYANAN CUSTOM DAN GROSIR B2B'}
+              </span>
+              <h2>
+                {lang === 'en' ? 'Looking for Custom Batik or Wholesale?' : 'Ingin Pesan Batik Custom atau Grosir?'}
+              </h2>
+              <p>
+                {lang === 'en'
+                  ? 'Discuss custom motifs, fabrics (Viscose, Doby, ATBM, Cotton), personal measurements, family uniforms, or reseller and consignment partnerships directly with Batik Daffa.'
+                  : 'Diskusikan pilihan motif pesisiran, jenis bahan (Viscose, Doby, ATBM, Katun), ukuran pribadi, seragam instansi, hingga kerja sama grosir dan konsinyasi langsung bersama tim Batik Daffa.'}
+              </p>
+            </div>
 
-          <div className="custom-highlight-action">
-            <a
-              className="button button-lg custom-wa-btn"
-              href={waLink(
-                'Halo Admin Batik Daffa, saya ingin bertanya mengenai pesanan batik custom, seragam, atau penawaran grosir. Bisa dibantu informasinya?',
-                storeWhatsapp
-              )}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {lang === 'en' ? 'Ask & Order via WhatsApp' : 'Tanya & Pesan via WhatsApp'}
-            </a>
-            <Link className="button ghost button-lg custom-profile-btn" href="/tentang#grosir">
-              {lang === 'en' ? 'About & B2B Info' : 'Profil & Info Grosir'}
-            </Link>
+            <div className="custom-highlight-action">
+              <a
+                className="button button-lg"
+                href={waLink(
+                  'Halo Admin Batik Daffa, saya ingin bertanya mengenai pesanan batik custom, seragam, atau penawaran grosir. Bisa dibantu informasinya?',
+                  storeWhatsapp
+                )}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {lang === 'en' ? 'Ask & Order via WhatsApp' : 'Tanya dan Pesan via WhatsApp'}
+              </a>
+              <Link className="button ghost button-lg" href="/tentang#grosir">
+                {lang === 'en' ? 'About & B2B Info' : 'Profil dan Info Grosir'}
+              </Link>
+            </div>
           </div>
         </div>
       </section>

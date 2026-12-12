@@ -44,7 +44,7 @@ export default function Help({ topic }) {
   return (
     <ShopLayout title={t('footer_help')}>
       <div className="section">
-        <SectionTitle subtitle="Informasi lengkap mengenai pemesanan, panduan ukuran pria & wanita, pembayaran, pengiriman JNE/J&T/Tiki, dan garansi Batik Daffa.">
+        <SectionTitle subtitle="Informasi lengkap mengenai pemesanan, panduan ukuran pria dan wanita, pembayaran, pengiriman JNE, J&T, Tiki, dan garansi Batik Daffa.">
           {t('footer_help')}
         </SectionTitle>
 
@@ -63,7 +63,7 @@ export default function Help({ topic }) {
                 </Link>
               )
             })}
-            <Link href="/tentang">Profil Usaha &amp; Grosir B2B</Link>
+            <Link href="/tentang">Profil Usaha dan Grosir B2B</Link>
           </nav>
 
           <div className="help-card">
@@ -99,7 +99,7 @@ export default function Help({ topic }) {
                   </table>
                 </div>
 
-                <h4 className="size-group-title">Busana Wanita (Blouse &amp; Dress)</h4>
+                <h4 className="size-group-title">Busana Wanita (Blouse dan Dress)</h4>
                 <div className="size-table-wrap">
                   <table className="size-table">
                     <thead>

@@ -244,7 +244,7 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
               ) : (
                 <form className="review-form" onSubmit={submitReview}>
                   <div>
-                    <h3>Beri Bintang &amp; Ulasan</h3>
+                    <h3>Beri Bintang dan Ulasan</h3>
                     <p className="muted-text">Bagikan pengalaman Anda mengenai kualitas kain, motif, dan layanan Batik Daffa.</p>
                   </div>
 
@@ -296,7 +296,7 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
                       disabled={reviewForm.processing}
                       aria-busy={reviewForm.processing}
                     >
-                      {reviewForm.processing ? 'Mengirim…' : 'Kirim Bintang & Ulasan'}
+                      {reviewForm.processing ? 'Mengirim…' : 'Kirim Bintang dan Ulasan'}
                     </button>
                   </div>
                 </form>

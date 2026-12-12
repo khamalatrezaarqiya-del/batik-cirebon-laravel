@@ -341,7 +341,7 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
             <div className="footer-group">
               <h3>{t('footer_help')}</h3>
               <ul>
-                <li><Link href="/tentang">{lang === 'en' ? 'About & Wholesale (B2B)' : 'Profil Usaha & Grosir B2B'}</Link></li>
+                <li><Link href="/tentang">{lang === 'en' ? 'About & Wholesale (B2B)' : 'Profil Usaha dan Grosir B2B'}</Link></li>
                 <li><Link href="/bantuan/cara-belanja">{t('help_how')}</Link></li>
                 <li><Link href="/bantuan/ukuran">{t('help_size')}</Link></li>
                 <li><Link href="/bantuan/pengiriman">{t('help_pay')}</Link></li>
