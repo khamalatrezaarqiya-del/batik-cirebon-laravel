@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from 'react'
 import ShopLayout from '../../Layouts/ShopLayout.jsx'
 import HeroCarousel from '../../Components/HeroCarousel.jsx'
 import ProductCard from '../../Components/ProductCard.jsx'
-import SectionTitle from '../../Components/SectionTitle.jsx'
 import { useReveal } from '../../Hooks/useReveal.js'
 import { addToCart } from '../../Lib/cart.js'
 import { makeT, readLang } from '../../Lib/i18n.js'
@@ -44,8 +43,6 @@ export default function Home({ featured = [], newest = [], categories = [], hero
     return () => window.removeEventListener('lang:change', onLang)
   }, [])
 
-  const maxId = Math.max(...featured.map((p) => p.id), ...newest.map((p) => p.id), 26)
-
   const bestPages = useMemo(() => {
     if (!featured.length) return []
     const chunks = []
@@ -63,87 +60,188 @@ export default function Home({ featured = [], newest = [], categories = [], hero
 
   const banner = featuredBanner || {
     label: lang === 'en' ? 'Signature Capsule' : 'Koleksi Pilihan',
-    title: lang === 'en' ? 'Sogan & Mega Mendung Essentials' : 'Harmoni Sogan & Mega Mendung',
+    title: lang === 'en' ? 'Mega Mendung & Singaan Essentials' : 'Harmoni Mega Mendung & Singaan',
     description:
       lang === 'en'
-        ? 'Curated coastal and classic motifs in warm earth tones, crafted to move effortlessly from formal gatherings to everyday wear.'
-        : 'Perpaduan motif pesisir Cirebon dan nuansa sogan hangat dalam kain lembaran, kemeja, serta selendang untuk beragam momen.',
+        ? 'Curated coastal motifs in warm earth tones, crafted on Viscose, Doby, Cotton, and exclusive ATBM fabrics.'
+        : 'Perpaduan corak pesisiran khas Cirebon pada bahan Viscose, Doby, Katun, hingga ATBM untuk beragam momen.',
     ctaLabel: lang === 'en' ? 'Explore Collection' : 'Lihat Koleksi Mega Mendung',
     ctaHref: '/katalog?motif=mega',
     image: '/images/campaigns/featured-collection.jpg',
   }
 
+  const craftPillars = lang === 'en'
+    ? [
+        {
+          kicker: 'COASTAL IDENTITY',
+          title: 'Mega Mendung & Singaan',
+          desc: 'Rooted in Panembahan, Plered since the 2000s, combining hand-drawn canting, stamped copper, and signature Cirebonese motifs.',
+        },
+        {
+          kicker: 'FOUR FINE MATERIALS',
+          title: 'Viscose, Doby, Cotton & ATBM',
+          desc: 'Crafted by 12 local artisans from daily stamped shawls to collector-grade handwoven ATBM batik tulis.',
+        },
+        {
+          kicker: 'RETAIL & WHOLESALE',
+          title: 'Personal & B2B Service',
+          desc: 'Serving individual sizing, family uniforms, wholesale partnerships, consignment, and flexible 50% down payment.',
+        },
+      ]
+    : [
+        {
+          kicker: 'CORAK PESISIRAN',
+          title: 'Mega Mendung & Singaan',
+          desc: 'Berkarya sejak tahun 2000-an di Panembahan, Plered dengan teknik batik tulis, cap, dan kombinasi canting tembaga.',
+        },
+        {
+          kicker: 'EMPAT BAHAN PILIHAN',
+          title: 'Viscose, Doby, Katun & ATBM',
+          desc: 'Dikerjakan oleh 12 pengrajin lokal, mulai selendang batik cap harian hingga kain batik tulis ATBM kelas koleksi.',
+        },
+        {
+          kicker: 'RITEL HINGGA GROSIR',
+          title: 'Layanan Personal & B2B',
+          desc: 'Melayani ukuran pribadi, seragam keluarga, grosir partai besar, konsinyasi, serta kemudahan DP 50%.',
+        },
+      ]
+
   return (
     <ShopLayout overlayHeader>
-      {/* Section 1: Full-Bleed 16:9 Hero Campaign Carousel */}
+      {/* Section 1: Full-Bleed 16:9 Editorial Hero Campaign Slider (5s Autoplay) */}
       <HeroCarousel lang={lang} slides={heroSlides} />
 
-      {/* Section 2: Shop by Category */}
-      <section className="section">
-        <SectionTitle action={<Link className="text-link" href="/katalog">{t('see_all')}</Link>}>
-          {t('browse_category')}
-        </SectionTitle>
+      {/* Section 2: Centered Editorial Category Lookbook Trio */}
+      <section className="section home-band">
+        <div className="editorial-head-center">
+          <span className="editorial-kicker">
+            {lang === 'en' ? 'COLLECTIONS' : 'KOLEKSI KAMI'}
+          </span>
+          <h2>{t('browse_category')}</h2>
+        </div>
 
-        <div className="category-mosaic">
-          {categories.map((cat, idx) => (
+        <div className="category-lookbook">
+          {categories.slice(0, 3).map((cat, idx) => (
             <Link
               key={cat.slug}
               href={`/katalog?cat=${cat.slug}`}
-              className={`category-tile${idx === 0 ? ' category-tile-lead' : ''} reveal`}
-              style={{ '--stagger': `${idx * 60}ms` }}
+              className="lookbook-card reveal"
+              style={{ '--stagger': `${idx * 70}ms` }}
             >
-              <div className="category-tile-media">
-                <img
-                  src={cat.image || CATEGORY_MEDIA[cat.slug] || '/images/categories/kain.jpg'}
-                  alt={cat.nama}
-                  loading="lazy"
-                />
-              </div>
-              <div className="category-tile-meta">
+              <img
+                src={cat.image || CATEGORY_MEDIA[cat.slug] || '/images/categories/kain.jpg'}
+                alt={cat.nama}
+                loading="lazy"
+              />
+              <div className="lookbook-card-overlay">
                 <h3>{cat.nama}</h3>
-                <span>{cat.products_count ?? 0} {t('products_count')}</span>
+                <span className="lookbook-card-count">
+                  {cat.products_count ?? 0} {t('products_count')}
+                </span>
               </div>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* Section 3: Best Sellers */}
+      {/* Section 3: Full-Width Signature Campaign Banner (Admin Controlled) */}
+      <section className="fullbleed-campaign reveal" aria-label={banner.title}>
+        <div className="fullbleed-campaign-media">
+          <img src={banner.image} alt={banner.title} loading="lazy" />
+        </div>
+        <div className="fullbleed-campaign-overlay">
+          <div className="container">
+            <div className="fullbleed-campaign-copy">
+              <span className="editorial-kicker editorial-kicker-light">{banner.label}</span>
+              <h2>{banner.title}</h2>
+              <p>{banner.description}</p>
+              <Link className="editorial-cta-line" href={banner.ctaHref}>
+                {banner.ctaLabel}
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 4: Dual Editorial Lookbook Split (Busana Pria/Wanita & Kain Tulis ATBM) */}
+      <section className="section home-band-tight">
+        <div className="dual-lookbook">
+          <Link href="/katalog?cat=pakaian" className="dual-lookbook-tile reveal">
+            <img
+              src="/images/categories/pakaian.jpg"
+              alt="Busana Batik Pria dan Wanita Batik Daffa"
+              loading="lazy"
+            />
+            <div className="dual-lookbook-overlay">
+              <span className="editorial-kicker editorial-kicker-light">
+                {lang === 'en' ? 'READY TO WEAR' : 'BUSANA SIAP PAKAI'}
+              </span>
+              <h3>{lang === 'en' ? 'Men & Women Collection' : 'Koleksi Pria & Wanita'}</h3>
+              <span className="editorial-cta-line">
+                {lang === 'en' ? 'Shop Apparel' : 'Belanja Busana'}
+              </span>
+            </div>
+          </Link>
+
+          <Link href="/katalog?cat=kain" className="dual-lookbook-tile reveal" style={{ '--stagger': '80ms' }}>
+            <img
+              src="/images/categories/kain.jpg"
+              alt="Kain Batik Tulis, Doby, Viscose dan ATBM Batik Daffa"
+              loading="lazy"
+            />
+            <div className="dual-lookbook-overlay">
+              <span className="editorial-kicker editorial-kicker-light">
+                {lang === 'en' ? 'ARTISAN TEXTILES' : 'KAIN LEMBARAN'}
+              </span>
+              <h3>{lang === 'en' ? 'Hand-Drawn & ATBM Fabrics' : 'Kain Tulis & ATBM Cirebon'}</h3>
+              <span className="editorial-cta-line">
+                {lang === 'en' ? 'Explore Fabrics' : 'Jelajahi Kain'}
+              </span>
+            </div>
+          </Link>
+        </div>
+      </section>
+
+      {/* Section 5: Best Sellers (Uniform 4-Column Editorial Grid + Prev/Next) */}
       {activeBestItems.length > 0 && (
         <section className="section section-bestsellers">
-          <SectionTitle
-            subtitle={t('featured_sub')}
-            action={
-              <div className="section-nav-group">
-                {bestPages.length > 1 && (
-                  <div className="carousel-nav" aria-label="Navigasi pilihan terlaris">
-                    <span className="carousel-counter">
-                      {safeBestPage + 1} / {bestPages.length}
-                    </span>
-                    <button
-                      type="button"
-                      className="carousel-nav-btn"
-                      onClick={prevBest}
-                      aria-label="Produk terlaris sebelumnya"
-                    >
-                      <IconPrev />
-                    </button>
-                    <button
-                      type="button"
-                      className="carousel-nav-btn"
-                      onClick={nextBest}
-                      aria-label="Produk terlaris selanjutnya"
-                    >
-                      <IconNext />
-                    </button>
-                  </div>
-                )}
-                <Link className="text-link" href="/katalog?sort=best">{t('see_all')}</Link>
-              </div>
-            }
-          >
-            {t('featured')}
-          </SectionTitle>
+          <div className="editorial-head-split">
+            <div>
+              <span className="editorial-kicker">
+                {lang === 'en' ? 'CURATED FAVORITES' : 'PILIHAN FAVORIT'}
+              </span>
+              <h2>{t('featured')}</h2>
+              <p className="section-sub">{t('featured_sub')}</p>
+            </div>
+            <div className="section-nav-group">
+              {bestPages.length > 1 && (
+                <div className="carousel-nav" aria-label="Navigasi pilihan terlaris">
+                  <span className="carousel-counter">
+                    {safeBestPage + 1} / {bestPages.length}
+                  </span>
+                  <button
+                    type="button"
+                    className="carousel-nav-btn"
+                    onClick={prevBest}
+                    aria-label="Produk terlaris sebelumnya"
+                  >
+                    <IconPrev />
+                  </button>
+                  <button
+                    type="button"
+                    className="carousel-nav-btn"
+                    onClick={nextBest}
+                    aria-label="Produk terlaris selanjutnya"
+                  >
+                    <IconNext />
+                  </button>
+                </div>
+              )}
+              <Link className="editorial-link-upper" href="/katalog?sort=best">
+                {t('see_all')}
+              </Link>
+            </div>
+          </div>
 
           <div className="bestsellers-mosaic" key={`best-page-${safeBestPage}`}>
             {activeBestItems.map((p, idx) => (
@@ -159,45 +257,62 @@ export default function Home({ featured = [], newest = [], categories = [], hero
         </section>
       )}
 
-      {/* Section 4: Featured Collection */}
-      <section className="section">
-        <div className="editorial-feature reveal">
-          <div className="editorial-feature-media">
-            <img src={banner.image} alt={banner.title} loading="lazy" />
+      {/* Section 6: The Essence of Batik Daffa (Alternating Crisp Surface Atelier Strip) */}
+      <section className="atelier-strip">
+        <div className="container">
+          <div className="editorial-head-center">
+            <span className="editorial-kicker">
+              {lang === 'en' ? 'PANEMBAHAN, CIREBON' : 'PANEMBAHAN, PLERED, CIREBON'}
+            </span>
+            <h2>{lang === 'en' ? 'The Essence of Our Craft' : 'Esensi Karya Batik Daffa'}</h2>
           </div>
-          <div className="editorial-feature-copy">
-            <span className="editorial-label">{banner.label}</span>
-            <h2>{banner.title}</h2>
-            <p>{banner.description}</p>
-            <Link className="button button-lg" href={banner.ctaHref}>
-              {banner.ctaLabel}
+
+          <div className="atelier-pillars">
+            {craftPillars.map((item, idx) => (
+              <article key={item.title} className="atelier-pillar reveal" style={{ '--stagger': `${idx * 65}ms` }}>
+                <span className="atelier-pillar-kicker">{item.kicker}</span>
+                <h3>{item.title}</h3>
+                <p>{item.desc}</p>
+              </article>
+            ))}
+          </div>
+
+          <div className="atelier-strip-foot">
+            <Link className="editorial-link-upper" href="/tentang">
+              {lang === 'en' ? 'Read Our Story & B2B Profile' : 'Baca Profil Usaha & Info Grosir'}
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Section 5: New Arrivals */}
+      {/* Section 7: New Arrivals (Identical Uniform 4-Column Editorial Grid) */}
       <section className="section">
-        <SectionTitle
-          subtitle={t('newest_sub')}
-          action={<Link className="text-link" href="/katalog?sort=new">{t('see_all')}</Link>}
-        >
-          {t('newest')}
-        </SectionTitle>
+        <div className="editorial-head-split">
+          <div>
+            <span className="editorial-kicker">
+              {lang === 'en' ? 'FRESH FROM WORKSHOP' : 'TERBARU DARI WORKSHOP'}
+            </span>
+            <h2>{t('newest')}</h2>
+            <p className="section-sub">{t('newest_sub')}</p>
+          </div>
+          <Link className="editorial-link-upper" href="/katalog?sort=new">
+            {t('see_all')}
+          </Link>
+        </div>
 
         <div className="newest-mosaic">
           {newest.map((p, idx) => (
-            <ProductCard key={p.id} product={p} t={t} addToCart={addToCart} maxId={maxId} index={idx} />
+            <ProductCard key={p.id} product={p} t={t} addToCart={addToCart} index={idx} />
           ))}
         </div>
       </section>
 
-      {/* Section 6: Custom & Wholesale B2B Banner */}
+      {/* Section 8: Custom & Wholesale B2B Consultation Banner */}
       <section className="section">
         <div className="custom-highlight reveal">
           <div className="custom-highlight-copy">
             <span className="custom-highlight-kicker">
-              {lang === 'en' ? 'Custom & Wholesale Service' : 'Layanan Custom & Grosir B2B'}
+              {lang === 'en' ? 'CUSTOM & WHOLESALE SERVICE' : 'LAYANAN CUSTOM & GROSIR B2B'}
             </span>
             <h2>
               {lang === 'en' ? 'Looking for Custom Batik or Wholesale?' : 'Ingin Pesan Batik Custom atau Grosir?'}

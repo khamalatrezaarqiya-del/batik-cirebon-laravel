@@ -224,10 +224,13 @@ export default function HeroCarousel({ lang = 'id', slides: dynamicSlides = [] }
                     onMouseEnter={() => setHoverPaused(true)}
                     onMouseLeave={() => setHoverPaused(false)}
                   >
+                    <span className="hero-kicker">
+                      {lang === 'en' ? 'BATIK DAFFA · CIREBON HERITAGE' : 'BATIK DAFFA · PESISIRAN CIREBON'}
+                    </span>
                     {i === 0 ? <h1>{slide.headline}</h1> : <h2>{slide.headline}</h2>}
                     <p>{slide.description}</p>
                     <Link
-                      className="button button-lg"
+                      className="button button-lg hero-cta-btn"
                       href={slide.ctaHref}
                       tabIndex={active ? 0 : -1}
                     >
