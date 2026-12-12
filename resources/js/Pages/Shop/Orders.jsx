@@ -59,7 +59,10 @@ export default function Orders({ orders = [], lookupCode = '', lookupResult = nu
               <div className="grow">
                 <strong>{lookupResult.order_code}</strong> · {new Date(lookupResult.created_at).toLocaleString(lang === 'id' ? 'id-ID' : 'en-GB')}
                 <br />
-                {lookupResult.recipient_name} · {(lookupResult.items || []).map((i) => `${i.product?.nama || 'Produk'}${i.size ? ` (${i.size})` : ''} ×${i.qty}`).join(', ')}
+                {lookupResult.recipient_name} · {(lookupResult.items || []).map((i) => {
+                  const meta = [i.variant, i.size].filter(Boolean).join(', ')
+                  return `${i.product?.nama || 'Produk'}${meta ? ` (${meta})` : ''} ×${i.qty}`
+                }).join(', ')}
                 <br />
                 <span className={`status status-${lookupResult.status}`}>
                   {lookupResult.status === 'baru' && lookupResult.payment_status === 'pending'
@@ -98,7 +101,10 @@ export default function Orders({ orders = [], lookupCode = '', lookupResult = nu
                 <div className="grow">
                   <strong>{order.order_code}</strong> · {new Date(order.created_at).toLocaleString(lang === 'id' ? 'id-ID' : 'en-GB')}
                   <br />
-                  {(order.items || []).map((i) => `${i.product?.nama || 'Produk'}${i.size ? ` (${i.size})` : ''} ×${i.qty}`).join(', ')}
+                  {(order.items || []).map((i) => {
+                    const meta = [i.variant, i.size].filter(Boolean).join(', ')
+                    return `${i.product?.nama || 'Produk'}${meta ? ` (${meta})` : ''} ×${i.qty}`
+                  }).join(', ')}
                   <br />
                   <span className={`status status-${order.status}`}>
                     {order.status === 'baru' && order.payment_method !== 'cod' && (order.payment_status || 'pending') === 'pending'

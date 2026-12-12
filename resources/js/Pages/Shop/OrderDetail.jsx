@@ -298,12 +298,15 @@ export default function OrderDetail({ order, paymentInfo = null, requiresVerific
 
           <h3>{t('label_items')}</h3>
           <ul className="order-items-list">
-            {order.items.map((i) => (
-              <li key={i.id}>
-                <span>{i.product?.nama || 'Produk'}{i.size ? ` (${i.size})` : ''} × {i.qty}</span>
-                <strong>{formatRupiah(i.line_total)}</strong>
-              </li>
-            ))}
+            {order.items.map((i) => {
+              const meta = [i.variant, i.size].filter(Boolean).join(', ')
+              return (
+                <li key={i.id}>
+                  <span>{i.product?.nama || 'Produk'}{meta ? ` (${meta})` : ''} × {i.qty}</span>
+                  <strong>{formatRupiah(i.line_total)}</strong>
+                </li>
+              )
+            })}
           </ul>
 
           {order.shipping_cost > 0 && (

@@ -42,13 +42,14 @@ class Product extends Model
     protected $fillable = [
         'category_id', 'nama', 'slug', 'harga', 'motif',
         'bahan', 'teknik', 'gender',
-        'c1', 'c2', 'foto', 'deskripsi', 'stok', 'is_active',
+        'c1', 'c2', 'foto', 'variants', 'deskripsi', 'stok', 'is_active',
         'is_best_seller', 'is_new',
     ];
 
     protected $casts = [
         'harga' => 'integer',
         'stok' => 'integer',
+        'variants' => 'array',
         'is_active' => 'boolean',
         'is_best_seller' => 'boolean',
         'is_new' => 'boolean',
@@ -74,6 +75,57 @@ class Product extends Model
         }
 
         return $slug;
+    }
+
+    /**
+     * Normalisasi daftar varian motif/warna agar seragam di katalog, detail produk, dan validasi checkout.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function normalizedVariants(): array
+    {
+        if (! is_array($this->variants)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($this->variants as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $name = trim((string) ($item['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $rawPrice = isset($item['harga']) ? (int) preg_replace('/\D/', '', (string) $item['harga']) : 0;
+
+            $out[] = [
+                'name' => mb_substr($name, 0, 120),
+                'motif' => filled($item['motif'] ?? null) ? (string) $item['motif'] : ($this->motif ?: 'mega'),
+                'c1' => filled($item['c1'] ?? null) ? (string) $item['c1'] : ($this->c1 ?: '#6b3d1f'),
+                'c2' => filled($item['c2'] ?? null) ? (string) $item['c2'] : ($this->c2 ?: '#e6b871'),
+                'foto' => filled($item['foto'] ?? null) ? (string) $item['foto'] : null,
+                'harga' => $rawPrice > 0 ? $rawPrice : null,
+            ];
+        }
+
+        return $out;
+    }
+
+    public function resolveVariantPrice(?string $variantName): int
+    {
+        $clean = trim((string) $variantName);
+        if ($clean === '') {
+            return (int) $this->harga;
+        }
+
+        foreach ($this->normalizedVariants() as $v) {
+            if (mb_strtolower($v['name']) === mb_strtolower($clean) && ($v['harga'] ?? 0) > 0) {
+                return (int) $v['harga'];
+            }
+        }
+
+        return (int) $this->harga;
     }
 
     public function category(): BelongsTo

@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import ShopLayout from '../../Layouts/ShopLayout.jsx'
 import { ProductImage } from '../../Components/Motif.jsx'
 import ProductCard from '../../Components/ProductCard.jsx'
@@ -46,6 +46,19 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
   const storeWhatsapp = props?.storeWhatsapp || ''
   const [lang, setLang] = useState(() => readLang())
   const t = makeT(lang)
+
+  const variants = useMemo(
+    () => (Array.isArray(product.variants) ? product.variants : []),
+    [product.variants]
+  )
+
+  const [variantIdx, setVariantIdx] = useState(() => {
+    if (!variants.length || typeof window === 'undefined') return 0
+    const param = new URLSearchParams(window.location.search).get('varian')
+    if (!param) return 0
+    const found = variants.findIndex((v) => String(v.name).toLowerCase() === param.toLowerCase())
+    return found >= 0 ? found : 0
+  })
   const [size, setSize] = useState('')
   const [qty, setQty] = useState(1)
   const [sizeModalOpen, setSizeModalOpen] = useState(false)
@@ -56,10 +69,35 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
   useEffect(() => () => clearTimeout(addedTimer.current), [])
 
   useEffect(() => {
+    setVariantIdx(() => {
+      if (!variants.length || typeof window === 'undefined') return 0
+      const param = new URLSearchParams(window.location.search).get('varian')
+      if (!param) return 0
+      const found = variants.findIndex((v) => String(v.name).toLowerCase() === param.toLowerCase())
+      return found >= 0 ? found : 0
+    })
+  }, [product.id, variants])
+
+  useEffect(() => {
     const onLang = () => setLang(readLang())
     window.addEventListener('lang:change', onLang)
     return () => window.removeEventListener('lang:change', onLang)
   }, [])
+
+  const activeVariant = variants[variantIdx] || null
+  const displayProduct = activeVariant
+    ? {
+        ...product,
+        motif: activeVariant.motif || product.motif,
+        c1: activeVariant.c1 || product.c1,
+        c2: activeVariant.c2 || product.c2,
+        foto: activeVariant.foto || (variantIdx === 0 ? product.foto : null),
+        harga:
+          typeof activeVariant.harga === 'number' && activeVariant.harga > 0
+            ? activeVariant.harga
+            : product.harga,
+      }
+    : product
 
   const hasSizes = product.kategori === 'pakaian'
   const availableStock = typeof product.stok === 'number' ? product.stok : MAX_QTY
@@ -70,7 +108,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
     isEn && ['kain', 'pakaian', 'aksesoris'].includes(product.kategori)
       ? t(product.kategori)
       : product.kategori_nama
-  const motifLabel = MOTIF_NAMES[product.motif] || product.motif
+  const motifLabel = MOTIF_NAMES[displayProduct.motif] || displayProduct.motif
   const bahanLabel = BAHAN_NAMES[product.bahan]?.[lang] || null
   const teknikLabel = TEKNIK_NAMES[product.teknik]?.[lang] || null
   const genderLabel = GENDER_NAMES[product.gender]?.[lang] || null
@@ -82,7 +120,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
       return
     }
     setSizeWarn(false)
-    addToCart(product.id, qty, hasSizes ? size : '', product)
+    addToCart(product.id, qty, hasSizes ? size : '', product, activeVariant?.name || '')
     if (goCheckout) {
       router.visit('/checkout')
       return
@@ -92,11 +130,19 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
     addedTimer.current = setTimeout(() => setAdded(false), 1600)
   }
 
-  const askOnWa = () =>
-    waLink(
-      `Halo Batik Daffa, saya ingin bertanya mengenai produk *${product.nama}*${hasSizes && size ? ` ukuran ${size}` : ''} (jumlah ${qty}) atau penawaran harga grosir/seragam.`,
+  const askOnWa = () => {
+    const detailBits = [
+      activeVariant ? `varian ${activeVariant.name}` : '',
+      hasSizes && size ? `ukuran ${size}` : '',
+    ]
+      .filter(Boolean)
+      .join(', ')
+
+    return waLink(
+      `Halo Batik Daffa, saya ingin bertanya mengenai produk *${product.nama}*${detailBits ? ` (${detailBits})` : ''} (jumlah ${qty}) atau penawaran harga grosir/seragam.`,
       storeWhatsapp
     )
+  }
 
   return (
     <ShopLayout title={product.nama}>
@@ -113,7 +159,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
 
         <div className="detail">
           <div className="detail-media">
-            <ProductImage product={product} />
+            <ProductImage product={displayProduct} />
           </div>
 
           <div className="detail-info">
@@ -122,7 +168,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
               {genderLabel && hasSizes ? ` · ${genderLabel}` : ''}
             </p>
             <h1>{product.nama}</h1>
-            <div className="detail-price">{formatRupiah(product.harga)}</div>
+            <div className="detail-price">{formatRupiah(displayProduct.harga)}</div>
 
             {product.reviews_count > 0 && (
               <p className="product-rating-summary">
@@ -143,6 +189,45 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
             </p>
 
             <p className="description">{product.deskripsi || t('product_desc')}</p>
+
+            {/* Pilihan Varian Motif / Warna dalam 1 Produk */}
+            {variants.length > 0 && (
+              <div className="detail-option-block">
+                <div className="detail-option-head">
+                  <span className="option-label">
+                    {isEn ? 'Motif Variant' : 'Varian Motif'}:{' '}
+                    <span className="option-selected-value">{activeVariant?.name}</span>
+                  </span>
+                </div>
+                <div className="variant-grid" role="radiogroup" aria-label={isEn ? 'Choose motif variant' : 'Pilih varian motif'}>
+                  {variants.map((v, idx) => {
+                    const selected = idx === variantIdx
+                    const previewProd = {
+                      ...product,
+                      motif: v.motif || product.motif,
+                      c1: v.c1 || product.c1,
+                      c2: v.c2 || product.c2,
+                      foto: v.foto || (idx === 0 ? product.foto : null),
+                    }
+                    return (
+                      <button
+                        key={`${v.name}-${idx}`}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        className={`variant-chip${selected ? ' active' : ''}`}
+                        onClick={() => setVariantIdx(idx)}
+                      >
+                        <span className="variant-thumb">
+                          <ProductImage product={previewProd} />
+                        </span>
+                        <span className="variant-name">{v.name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
 
             {hasSizes && (
               <div className="detail-option-block">
@@ -177,9 +262,9 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
             <div className="option-row">
               <span className="option-label">{t('qty')}</span>
               <div className="quantity">
-                <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Kurangi" disabled={isOutOfStock}>−</button>
+                <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label={isEn ? 'Decrease' : 'Kurangi'} disabled={isOutOfStock}>−</button>
                 <span>{qty}</span>
-                <button type="button" onClick={() => setQty((q) => Math.min(maxAllowed, q + 1))} aria-label="Tambah" disabled={isOutOfStock || qty >= maxAllowed}>+</button>
+                <button type="button" onClick={() => setQty((q) => Math.min(maxAllowed, q + 1))} aria-label={isEn ? 'Increase' : 'Tambah'} disabled={isOutOfStock || qty >= maxAllowed}>+</button>
               </div>
               {!isOutOfStock && qty >= maxAllowed && <span className="qty-note">{t('qty_max')}</span>}
             </div>
@@ -196,7 +281,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path className="check-draw" d="m5 13 4.5 4.5L19 7" />
                     </svg>
-                    <span>{lang === 'en' ? 'Added to Cart' : 'Ditambahkan ke Keranjang'}</span>
+                    <span>{isEn ? 'Added to Cart' : 'Ditambahkan ke Keranjang'}</span>
                   </>
                 ) : (
                   isOutOfStock ? t('out_of_stock') : t('add_to_cart')
@@ -217,21 +302,11 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
               </a>
             </p>
 
+            {/* Ringkas: hanya spesifikasi inti produk tanpa teks berulang */}
             <dl className="detail-specs">
-              <div className="spec-row"><dt>{isEn ? 'Category' : 'Kategori'}</dt><dd>{categoryLabel}</dd></div>
               <div className="spec-row"><dt>Motif</dt><dd>{motifLabel}</dd></div>
-              {bahanLabel && <div className="spec-row"><dt>{isEn ? 'Fabric Material' : 'Jenis Bahan'}</dt><dd>{bahanLabel}</dd></div>}
-              {teknikLabel && <div className="spec-row"><dt>{isEn ? 'Technique' : 'Teknik Produksi'}</dt><dd>{teknikLabel}</dd></div>}
-              {genderLabel && <div className="spec-row"><dt>{isEn ? 'Gender / Fit' : 'Model'}</dt><dd>{genderLabel}</dd></div>}
-              <div className="spec-row"><dt>Workshop</dt><dd>{t('detail_made')}</dd></div>
-              <div className="spec-row">
-                <dt>{isEn ? 'Shipping' : 'Pengiriman'}</dt>
-                <dd>{isEn ? 'JNE, J&T, Tiki (Cargo available for wholesale)' : 'JNE, J&T, Tiki (Kargo untuk grosir)'}</dd>
-              </div>
-              <div className="spec-row">
-                <dt>{isEn ? 'Warranty' : 'Garansi'}</dt>
-                <dd>{isEn ? 'Size exchange & production defect warranty' : 'Tukar ukuran dan garansi cacat produksi'}</dd>
-              </div>
+              {bahanLabel && <div className="spec-row"><dt>{isEn ? 'Material' : 'Bahan'}</dt><dd>{bahanLabel}</dd></div>}
+              {teknikLabel && <div className="spec-row"><dt>{isEn ? 'Technique' : 'Teknik'}</dt><dd>{teknikLabel}</dd></div>}
             </dl>
           </div>
         </div>

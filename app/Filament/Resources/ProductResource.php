@@ -126,7 +126,7 @@ class ProductResource extends Resource
                         ->description('Rasio 4:5 disarankan agar tampil rapi di katalog web.')
                         ->schema([
                             Forms\Components\FileUpload::make('foto')
-                                ->label('Unggah Foto')
+                                ->label('Unggah Foto Utama')
                                 ->disk('public')
                                 ->visibility('public')
                                 ->directory('products')
@@ -137,6 +137,70 @@ class ProductResource extends Resource
                                 ->fetchFileInformation(false)
                                 ->helperText('JPG/PNG/WebP maks. 2 MB (rasio 4:5 disarankan). Kosongkan untuk motif SVG otomatis.')
                                 ->columnSpanFull(),
+                        ]),
+
+                    Forms\Components\Section::make('Varian Motif & Warna (Dalam 1 Produk)')
+                        ->description('Jika produk ini memiliki beberapa pilihan motif atau warna, tambahkan di sini agar pembeli cukup memilih varian dalam 1 tampilan katalog.')
+                        ->collapsed(fn (?Product $record) => empty($record?->variants))
+                        ->schema([
+                            Forms\Components\Repeater::make('variants')
+                                ->label('Daftar Varian Motif')
+                                ->defaultItems(0)
+                                ->collapsible()
+                                ->cloneable()
+                                ->reorderable()
+                                ->addActionLabel('Tambah Varian Motif')
+                                ->itemLabel(fn (array $state): ?string => filled($state['name'] ?? null) ? $state['name'] : 'Varian Baru')
+                                ->schema([
+                                    Forms\Components\TextInput::make('name')
+                                        ->label('Nama Varian / Motif')
+                                        ->placeholder('Contoh: Mega Mendung Indigo')
+                                        ->required()
+                                        ->maxLength(120),
+
+                                    Forms\Components\Select::make('motif')
+                                        ->label('Jenis Motif')
+                                        ->options(Product::MOTIF_OPTIONS)
+                                        ->default('mega')
+                                        ->native(false),
+
+                                    Forms\Components\TextInput::make('harga')
+                                        ->label('Harga Khusus Varian (Opsional)')
+                                        ->inputMode('numeric')
+                                        ->prefix('Rp')
+                                        ->nullable()
+                                        ->formatStateUsing(fn ($state) => filled($state) && (int) $state > 0 ? number_format((int) $state, 0, ',', '.') : '')
+                                        ->dehydrateStateUsing(function ($state) {
+                                            $num = (int) preg_replace('/\D/', '', (string) $state);
+
+                                            return $num > 0 ? $num : null;
+                                        })
+                                        ->helperText('Kosongkan jika harga sama dengan harga utama.'),
+
+                                    Forms\Components\Grid::make(2)->schema([
+                                        Forms\Components\ColorPicker::make('c1')
+                                            ->label('Warna Dasar')
+                                            ->default('#6b3d1f'),
+
+                                        Forms\Components\ColorPicker::make('c2')
+                                            ->label('Warna Aksen')
+                                            ->default('#e6b871'),
+                                    ]),
+
+                                    Forms\Components\FileUpload::make('foto')
+                                        ->label('Foto Varian (Opsional)')
+                                        ->disk('public')
+                                        ->visibility('public')
+                                        ->directory('products/variants')
+                                        ->image()
+                                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                                        ->maxSize(2048)
+                                        ->imagePreviewHeight('130')
+                                        ->fetchFileInformation(false)
+                                        ->helperText('Foto khusus untuk varian ini. Kosongkan jika memakai pratinjau motif SVG warna di atas.')
+                                        ->columnSpanFull(),
+                                ])
+                                ->columns(2),
                         ]),
                 ])->columnSpan(['lg' => 2]),
 
@@ -219,11 +283,16 @@ class ProductResource extends Resource
                     ->searchable()
                     ->sortable()
                     ->limit(42)
-                    ->description(fn (Product $record) => collect([
-                        Product::MOTIF_OPTIONS[$record->motif] ?? ucfirst((string) $record->motif),
-                        Product::BAHAN_OPTIONS[$record->bahan] ?? null,
-                        Product::TEKNIK_OPTIONS[$record->teknik] ?? null,
-                    ])->filter()->implode(' · ')),
+                    ->description(function (Product $record) {
+                        $variantCount = count($record->normalizedVariants());
+
+                        return collect([
+                            Product::MOTIF_OPTIONS[$record->motif] ?? ucfirst((string) $record->motif),
+                            Product::BAHAN_OPTIONS[$record->bahan] ?? null,
+                            Product::TEKNIK_OPTIONS[$record->teknik] ?? null,
+                            $variantCount > 0 ? "{$variantCount} varian motif" : null,
+                        ])->filter()->implode(' · ');
+                    }),
 
                 Tables\Columns\TextColumn::make('category.nama')
                     ->label('Kategori Katalog')

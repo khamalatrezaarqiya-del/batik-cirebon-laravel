@@ -1,13 +1,60 @@
-// Keranjang lokal: { k: 'id#size', id, size, qty, meta? }
+// Keranjang lokal: { k: 'id#size#variant', id, size, variant?, qty, meta? }
 const KEY = 'batik_cart'
 export const MAX_QTY = 10
-export const lineKey = (id, size) => (size ? `${id}#${size}` : String(id))
+
+export const lineKey = (id, size = '', variant = '') => {
+  if (variant) return `${id}#${size || ''}#${variant}`
+  return size ? `${id}#${size}` : String(id)
+}
+
+export function resolveVariantForProduct(product, variantName = '') {
+  if (!product || !variantName || !Array.isArray(product.variants)) return null
+  const needle = String(variantName).trim().toLowerCase()
+  if (!needle) return null
+  return product.variants.find((v) => String(v?.name || '').trim().toLowerCase() === needle) || null
+}
+
+export function resolveVariantDisplay(product, variantName = '') {
+  if (!product) return null
+  const matched = resolveVariantForProduct(product, variantName)
+  if (!matched) {
+    return {
+      motif: product.motif,
+      c1: product.c1,
+      c2: product.c2,
+      foto: product.foto || null,
+    }
+  }
+  const idx = Array.isArray(product.variants) ? product.variants.indexOf(matched) : -1
+  return {
+    motif: matched.motif || product.motif,
+    c1: matched.c1 || product.c1,
+    c2: matched.c2 || product.c2,
+    foto: matched.foto || (idx === 0 ? (product.foto || null) : null),
+  }
+}
+
+export function resolveLinePrice(product, variantName = '') {
+  const matched = resolveVariantForProduct(product, variantName)
+  if (matched && typeof matched.harga === 'number' && matched.harga > 0) {
+    return matched.harga
+  }
+  return typeof product?.harga === 'number' ? product.harga : 0
+}
 
 export function readCart() {
   try {
     const raw = localStorage.getItem(KEY)
-    return raw ? JSON.parse(raw).map((i) => ({ ...i, k: i.k || lineKey(i.id, i.size) })) : []
-  } catch { return [] }
+    return raw
+      ? JSON.parse(raw).map((i) => ({
+          ...i,
+          variant: i.variant || '',
+          k: i.k || lineKey(i.id, i.size, i.variant || ''),
+        }))
+      : []
+  } catch {
+    return []
+  }
 }
 
 export function writeCart(cart) {
@@ -20,18 +67,22 @@ export function notifyToast(message, action = null) {
   window.dispatchEvent(new CustomEvent('shop:toast', { detail: { message, action } }))
 }
 
-export function addToCart(id, qty = 1, size = '', product = null) {
+export function addToCart(id, qty = 1, size = '', product = null, variant = '') {
   const cart = readCart()
-  const k = lineKey(id, size)
+  const cleanVariant = String(variant || '').trim()
+  const k = lineKey(id, size, cleanVariant)
+  const display = product ? resolveVariantDisplay(product, cleanVariant) : null
+  const unitPrice = product ? resolveLinePrice(product, cleanVariant) : null
+
   const meta = product
     ? {
         nama: product.nama,
         slug: product.slug,
-        harga: product.harga,
-        motif: product.motif,
-        c1: product.c1,
-        c2: product.c2,
-        foto: product.foto || null,
+        harga: unitPrice,
+        motif: display.motif,
+        c1: display.c1,
+        c2: display.c2,
+        foto: display.foto,
         kategori_nama: product.kategori_nama || '',
       }
     : null
@@ -39,17 +90,19 @@ export function addToCart(id, qty = 1, size = '', product = null) {
   const found = cart.find((i) => i.k === k)
   const next = found
     ? cart.map((i) => (i.k === k ? { ...i, qty: Math.min(i.qty + qty, MAX_QTY), meta: meta || i.meta } : i))
-    : [...cart, { k, id, size, qty: Math.min(qty, MAX_QTY), ...(meta ? { meta } : {}) }]
+    : [...cart, { k, id, size, variant: cleanVariant, qty: Math.min(qty, MAX_QTY), ...(meta ? { meta } : {}) }]
 
   writeCart(next)
   if (product?.nama) {
     let lang = 'id'
     try { lang = localStorage.getItem('batik_lang') || 'id' } catch { /* ignore */ }
     const isEn = lang === 'en'
+    const labelParts = [cleanVariant, size].filter(Boolean).join(', ')
+    const suffix = labelParts ? ` (${labelParts})` : ''
     notifyToast(
       isEn
-        ? `${product.nama}${size ? ` (${size})` : ''} added to your cart.`
-        : `${product.nama}${size ? ` (${size})` : ''} ditambahkan ke keranjang.`,
+        ? `${product.nama}${suffix} added to your cart.`
+        : `${product.nama}${suffix} ditambahkan ke keranjang.`,
       {
         label: isEn ? 'View Cart' : 'Lihat Keranjang',
         href: '/keranjang',
@@ -71,7 +124,7 @@ export function changeQty(k, delta) {
 export function removeItem(k) { return writeCart(readCart().filter((i) => i.k !== k)) }
 export function clearCart() { return writeCart([]) }
 
-/** Ambil harga, nama, stok, dan foto terbaru dari server agar Mini Cart selalu sinkron dengan Admin. */
+/** Ambil harga, nama, stok, varian, dan foto terbaru dari server agar Mini Cart selalu sinkron dengan Admin. */
 export async function syncCartFromServer() {
   const current = readCart()
   if (!current.length) return current
@@ -96,14 +149,15 @@ export async function syncCartFromServer() {
         changed = true
         continue
       }
+      const display = resolveVariantDisplay(fresh, item.variant || '')
       const nextMeta = {
         nama: fresh.nama,
         slug: fresh.slug,
-        harga: fresh.harga,
-        motif: fresh.motif,
-        c1: fresh.c1,
-        c2: fresh.c2,
-        foto: fresh.foto || null,
+        harga: resolveLinePrice(fresh, item.variant || ''),
+        motif: display.motif,
+        c1: display.c1,
+        c2: display.c2,
+        foto: display.foto,
         kategori_nama: fresh.kategori_nama || '',
       }
       if (

@@ -304,7 +304,11 @@ class OrderResource extends Resource
 
                             Order::with('items.product:id,nama')->latest('created_at')->chunk(100, function ($rows) use ($out) {
                                 foreach ($rows as $o) {
-                                    $items = $o->items->map(fn ($i) => ($i->product?->nama ?? 'Produk') . ($i->size ? " ({$i->size})" : '') . " x{$i->qty}")->implode('; ');
+                                    $items = $o->items->map(function ($i) {
+                                        $meta = collect([$i->variant, $i->size])->filter()->implode(', ');
+
+                                        return ($i->product?->nama ?? 'Produk') . ($meta !== '' ? " ({$meta})" : '') . " x{$i->qty}";
+                                    })->implode('; ');
                                     fputcsv($out, [
                                         $o->order_code,
                                         $o->created_at?->format('Y-m-d H:i'),
@@ -498,7 +502,11 @@ class OrderResource extends Resource
         }
 
         $itemsText = $order->items
-            ->map(fn ($i) => ($i->product?->nama ?? 'Produk').($i->size ? " ({$i->size})" : '')." x{$i->qty}")
+            ->map(function ($i) {
+                $meta = collect([$i->variant, $i->size])->filter()->implode(', ');
+
+                return ($i->product?->nama ?? 'Produk') . ($meta !== '' ? " ({$meta})" : '') . " x{$i->qty}";
+            })
             ->implode(', ');
 
         $total = 'Rp '.number_format((int) $order->grand_total, 0, ',', '.');

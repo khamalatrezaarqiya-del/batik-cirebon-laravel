@@ -263,6 +263,7 @@ class ShopController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:30'],
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
             'items.*.size' => ['nullable', 'string', 'in:S,M,L,XL,XXL'],
+            'items.*.variant' => ['nullable', 'string', 'max:120'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:'.self::MAX_QTY_PER_PRODUCT],
             'idempotency_key' => ['nullable', 'string', 'min:8', 'max:64', 'regex:/^[A-Za-z0-9_\-]+$/'],
         ]);
@@ -301,13 +302,15 @@ class ShopController extends Controller
                 $pid = (int) $item['product_id'];
                 $qty = (int) $item['qty'];
                 $size = filled($item['size'] ?? null) ? (string) $item['size'] : null;
-                $lineKey = $pid.'#'.($size ?? '');
+                $variant = filled($item['variant'] ?? null) ? mb_substr(trim((string) $item['variant']), 0, 120) : null;
+                $lineKey = $pid.'#'.($size ?? '').'#'.($variant ?? '');
 
                 $requestedByProduct[$pid] = ($requestedByProduct[$pid] ?? 0) + $qty;
                 if (! isset($mergedItems[$lineKey])) {
                     $mergedItems[$lineKey] = [
                         'product_id' => $pid,
                         'size' => $size,
+                        'variant' => $variant,
                         'qty' => $qty,
                     ];
                 } else {
@@ -337,14 +340,16 @@ class ShopController extends Controller
             foreach ($mergedItems as $item) {
                 $product = $products[$item['product_id']];
                 $qty = (int) $item['qty'];
-                $lineTotal = $product->harga * $qty;
+                $unitPrice = $product->resolveVariantPrice($item['variant']);
+                $lineTotal = $unitPrice * $qty;
                 $subtotal += $lineTotal;
 
                 $lines[] = [
                     'product_id' => $product->id,
                     'size' => $item['size'],
+                    'variant' => $item['variant'],
                     'qty' => $qty,
-                    'price' => $product->harga,
+                    'price' => $unitPrice,
                     'line_total' => $lineTotal,
                 ];
             }
@@ -414,6 +419,7 @@ class ShopController extends Controller
                         'id' => $i->id,
                         'qty' => $i->qty,
                         'size' => $i->size,
+                        'variant' => $i->variant,
                         'product' => $i->product ? [
                             'id' => $i->product->id,
                             'nama' => $i->product->nama,
@@ -878,6 +884,7 @@ class ShopController extends Controller
                 'id' => $i->id,
                 'qty' => $i->qty,
                 'size' => $i->size,
+                'variant' => $i->variant,
                 'line_total' => $i->line_total,
                 'product' => $i->product ? [
                     'id' => $i->product->id,
@@ -920,9 +927,21 @@ class ShopController extends Controller
         return Storage::disk('public')->url($foto);
     }
 
-    /** Bentuk seragam yang dikirim ke React. */
+    /** Bentuk seragam yang dikirim ke React (termasuk varian motif jika tersedia). */
     private function card(Product $p): array
     {
+        $variants = collect($p->normalizedVariants())
+            ->map(fn (array $v) => [
+                'name' => $v['name'],
+                'motif' => $v['motif'],
+                'c1' => $v['c1'],
+                'c2' => $v['c2'],
+                'foto' => $this->resolvePhotoUrl($v['foto']),
+                'harga' => $v['harga'],
+            ])
+            ->values()
+            ->all();
+
         return [
             'id' => $p->id,
             'nama' => $p->nama,
@@ -935,6 +954,7 @@ class ShopController extends Controller
             'c1' => $p->c1,
             'c2' => $p->c2,
             'foto' => $this->resolvePhotoUrl($p->foto),
+            'variants' => $variants,
             'stok' => $p->stok,
             'kategori' => $p->category?->slug,
             'kategori_nama' => $p->category?->nama,

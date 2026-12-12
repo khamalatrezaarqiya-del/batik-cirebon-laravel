@@ -22,6 +22,10 @@ class ItemsRelationManager extends RelationManager
                     ->searchable()
                     ->wrap(),
 
+                Tables\Columns\TextColumn::make('variant')
+                    ->label('Varian Motif')
+                    ->placeholder('-'),
+
                 Tables\Columns\TextColumn::make('size')
                     ->label('Ukuran')
                     ->placeholder('-'),

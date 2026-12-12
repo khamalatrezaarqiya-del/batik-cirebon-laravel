@@ -157,10 +157,15 @@
             <tbody>
                 @foreach ($order->items as $item)
                     <tr>
-                        <td>{{ $item->product?->nama ?? 'Produk Batik Daffa' }}</td>
+                        <td>
+                            {{ $item->product?->nama ?? 'Produk Batik Daffa' }}
+                            @if ($item->variant)
+                                <div style="font-size: 11.5px; color: #585651;">Varian: {{ $item->variant }}</div>
+                            @endif
+                        </td>
                         <td>{{ $item->size ?: '-' }}</td>
                         <td class="num">{{ $item->qty }}</td>
-                        <td class="num">Rp {{ number_format((int) $item->unit_price, 0, ',', '.') }}</td>
+                        <td class="num">Rp {{ number_format((int) ($item->price ?? $item->unit_price ?? 0), 0, ',', '.') }}</td>
                         <td class="num">Rp {{ number_format((int) $item->line_total, 0, ',', '.') }}</td>
                     </tr>
                 @endforeach

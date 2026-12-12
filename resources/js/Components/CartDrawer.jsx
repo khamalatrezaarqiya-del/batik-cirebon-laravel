@@ -95,7 +95,11 @@ export default function CartDrawer({ open, onClose, cart = [], t, lang = 'id' })
                     <div className="drawer-info">
                       <div className="drawer-item-top">
                         {meta?.slug ? (
-                          <Link href={`/produk/${meta.slug}`} className="drawer-name" onClick={onClose}>
+                          <Link
+                            href={item.variant ? `/produk/${meta.slug}?varian=${encodeURIComponent(item.variant)}` : `/produk/${meta.slug}`}
+                            className="drawer-name"
+                            onClick={onClose}
+                          >
                             {meta.nama}
                           </Link>
                         ) : (
@@ -111,6 +115,7 @@ export default function CartDrawer({ open, onClose, cart = [], t, lang = 'id' })
                         </button>
                       </div>
                       <div className="drawer-meta">
+                        {item.variant && <span className="drawer-pill">{item.variant}</span>}
                         {item.size && <span className="drawer-pill">{t('size_label')} {item.size}</span>}
                         {typeof meta?.harga === 'number' && (
                           <span className="price">{formatRupiah(meta.harga * item.qty)}</span>

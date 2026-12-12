@@ -4,7 +4,7 @@ import ShopLayout from '../../Layouts/ShopLayout.jsx'
 import SectionTitle from '../../Components/SectionTitle.jsx'
 import CheckoutSteps from '../../Components/CheckoutSteps.jsx'
 import PaymentInstructions from '../../Components/PaymentInstructions.jsx'
-import { clearCart, readCart } from '../../Lib/cart.js'
+import { clearCart, readCart, resolveLinePrice } from '../../Lib/cart.js'
 import { formatRupiah } from '../../Lib/format.js'
 import { makeT, readLang } from '../../Lib/i18n.js'
 
@@ -54,7 +54,17 @@ export default function Checkout({ products = [], paymentInfo = null }) {
   const items = cart
     .map((i) => {
       const p = byId[i.id]
-      return p ? { ...p, key: i.k, size: i.size, qty: i.qty, lineTotal: p.harga * i.qty } : null
+      if (!p) return null
+      const unitPrice = resolveLinePrice(p, i.variant)
+      return {
+        ...p,
+        key: i.k,
+        size: i.size,
+        variant: i.variant || '',
+        qty: i.qty,
+        unitPrice,
+        lineTotal: unitPrice * i.qty,
+      }
     })
     .filter(Boolean)
   const total = items.reduce((s, i) => s + i.lineTotal, 0)
@@ -86,7 +96,12 @@ export default function Checkout({ products = [], paymentInfo = null }) {
     form.transform((data) => ({
       ...data,
       idempotency_key: idempotencyKey,
-      items: items.map((i) => ({ product_id: i.id, size: i.size || null, qty: i.qty })),
+      items: items.map((i) => ({
+        product_id: i.id,
+        size: i.size || null,
+        variant: i.variant || null,
+        qty: i.qty,
+      })),
     }))
     form.post('/checkout', {
       onSuccess: () => {
@@ -231,12 +246,15 @@ export default function Checkout({ products = [], paymentInfo = null }) {
 
           <aside className="summary">
             <h2>{t('order_summary')}</h2>
-            {items.map((i) => (
-              <p key={i.key}>
-                <span>{i.nama}{i.size ? ` (${i.size})` : ''} ×{i.qty}</span>
-                <strong>{formatRupiah(i.lineTotal)}</strong>
-              </p>
-            ))}
+            {items.map((i) => {
+              const metaLabel = [i.variant, i.size].filter(Boolean).join(', ')
+              return (
+                <p key={i.key}>
+                  <span>{i.nama}{metaLabel ? ` (${metaLabel})` : ''} ×{i.qty}</span>
+                  <strong>{formatRupiah(i.lineTotal)}</strong>
+                </p>
+              )
+            })}
             <hr />
             <p className="total-row">
               <span>{t('cart_total')}</span>

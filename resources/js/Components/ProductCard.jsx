@@ -10,9 +10,32 @@ export default function ProductCard({
   index = 0,
 }) {
   const [done, setDone] = useState(false)
+  const [activeIdx, setActiveIdx] = useState(0)
   const timer = useRef(null)
 
   useEffect(() => () => clearTimeout(timer.current), [])
+
+  const variants = Array.isArray(product.variants) ? product.variants : []
+  const hasMultipleVariants = variants.length > 1
+  const activeVariant = variants[activeIdx] || variants[0] || null
+
+  const displayProduct = activeVariant
+    ? {
+        ...product,
+        motif: activeVariant.motif || product.motif,
+        c1: activeVariant.c1 || product.c1,
+        c2: activeVariant.c2 || product.c2,
+        foto: activeVariant.foto || (activeIdx === 0 ? product.foto : null),
+        harga:
+          typeof activeVariant.harga === 'number' && activeVariant.harga > 0
+            ? activeVariant.harga
+            : product.harga,
+      }
+    : product
+
+  const detailHref = activeVariant
+    ? `/produk/${product.slug}?varian=${encodeURIComponent(activeVariant.name)}`
+    : `/produk/${product.slug}`
 
   const isOutOfStock = typeof product.stok === 'number' && product.stok <= 0
   const showBest = !isOutOfStock && Boolean(product.is_best_seller)
@@ -21,8 +44,8 @@ export default function ProductCard({
 
   const quickAdd = () => {
     if (isOutOfStock) return
-    if (needsSize) return router.visit(`/produk/${product.slug}`)
-    addToCart(product.id, 1, '', product)
+    if (needsSize) return router.visit(detailHref)
+    addToCart(product.id, 1, '', product, activeVariant?.name || '')
     setDone(true)
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setDone(false), 1400)
@@ -34,8 +57,8 @@ export default function ProductCard({
       style={{ '--stagger': `${Math.min(index, 7) * 40}ms` }}
     >
       <div className="card-media-wrap">
-        <Link className="card-media" href={`/produk/${product.slug}`} aria-label={product.nama}>
-          <ProductImage product={product} />
+        <Link className="card-media" href={detailHref} aria-label={product.nama}>
+          <ProductImage product={displayProduct} />
 
           {(isOutOfStock || showBest || showNew) && (
             <div className="card-badges">
@@ -72,8 +95,37 @@ export default function ProductCard({
       </div>
 
       <div className="card-body">
-        <Link className="card-title" href={`/produk/${product.slug}`}>{product.nama}</Link>
-        <span className="price">{formatRupiah(product.harga)}</span>
+        <Link className="card-title" href={detailHref}>{product.nama}</Link>
+        <span className="price">{formatRupiah(displayProduct.harga)}</span>
+
+        {hasMultipleVariants && (
+          <div className="card-swatches" role="group" aria-label={product.nama}>
+            {variants.slice(0, 5).map((v, idx) => {
+              const selected = idx === activeIdx
+              return (
+                <button
+                  key={`${v.name}-${idx}`}
+                  type="button"
+                  className={`card-swatch${selected ? ' active' : ''}`}
+                  style={{
+                    '--sw-c1': v.c1 || product.c1 || '#525252',
+                    '--sw-c2': v.c2 || product.c2 || '#d4d4d1',
+                  }}
+                  title={v.name}
+                  aria-label={v.name}
+                  aria-pressed={selected}
+                  onMouseEnter={() => setActiveIdx(idx)}
+                  onClick={() => setActiveIdx(idx)}
+                >
+                  {v.foto && <img src={v.foto} alt="" loading="lazy" />}
+                </button>
+              )
+            })}
+            {variants.length > 5 && (
+              <span className="card-swatch-more">+{variants.length - 5}</span>
+            )}
+          </div>
+        )}
       </div>
     </article>
   )

@@ -435,4 +435,88 @@ class ShopTest extends TestCase
             ->assertRedirect(route('order.show', $order->order_code));
         $this->assertSame('selesai', $order->fresh()->status);
     }
+
+    public function test_product_motif_variants_display_and_checkout_uses_variant_price(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $product = $this->seedSampleProduct([
+            'harga' => 250_000,
+            'stok' => 10,
+            'variants' => [
+                [
+                    'name' => 'Mega Mendung Sogan',
+                    'motif' => 'mega',
+                    'c1' => '#6b4226',
+                    'c2' => '#d4a359',
+                    'harga' => null,
+                    'foto' => null,
+                ],
+                [
+                    'name' => 'Mega Mendung Indigo',
+                    'motif' => 'mega',
+                    'c1' => '#1e3a5f',
+                    'c2' => '#7fa6d1',
+                    'harga' => 320_000,
+                    'foto' => null,
+                ],
+            ],
+        ]);
+
+        $this->get('/katalog')
+            ->assertStatus(200)
+            ->assertSee('Mega Mendung Sogan', false)
+            ->assertSee('Mega Mendung Indigo', false);
+
+        $this->get("/produk/{$product->slug}")
+            ->assertStatus(200)
+            ->assertSee('Mega Mendung Indigo', false);
+
+        $this->post('/checkout', [
+            'recipient_name' => 'Sari Wulandari',
+            'phone' => '081299998888',
+            'shipping_address' => 'Jl. Trusmi Kulon No. 12, Cirebon',
+            'payment_method' => 'transfer',
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'size' => 'M',
+                    'variant' => 'Mega Mendung Sogan',
+                    'qty' => 1,
+                    'price' => 1, // harga klien harus diabaikan server
+                ],
+                [
+                    'product_id' => $product->id,
+                    'size' => 'L',
+                    'variant' => 'Mega Mendung Indigo',
+                    'qty' => 2,
+                    'price' => 1,
+                ],
+            ],
+        ])->assertRedirect();
+
+        $order = Order::with('items')->latest('id')->firstOrFail();
+        $this->assertCount(2, $order->items);
+        $this->assertSame(890_000, $order->grand_total);
+        $this->assertSame(7, $product->fresh()->stok);
+
+        $soganLine = $order->items->firstWhere('variant', 'Mega Mendung Sogan');
+        $indigoLine = $order->items->firstWhere('variant', 'Mega Mendung Indigo');
+        $this->assertNotNull($soganLine);
+        $this->assertNotNull($indigoLine);
+        $this->assertSame(250_000, $soganLine->price);
+        $this->assertSame(320_000, $indigoLine->price);
+        $this->assertSame(640_000, $indigoLine->line_total);
+
+        $this->get("/pesanan/{$order->order_code}")
+            ->assertStatus(200)
+            ->assertSee('Mega Mendung Sogan', false)
+            ->assertSee('Mega Mendung Indigo', false);
+
+        $this->actingAs($admin, 'admin')
+            ->get("/admin-nota/{$order->id}")
+            ->assertStatus(200)
+            ->assertSee('Mega Mendung Sogan')
+            ->assertSee('Mega Mendung Indigo')
+            ->assertSee('Rp 320.000');
+    }
 }

@@ -2,6 +2,7 @@ const TACTILE_SELECTOR = [
   '.button',
   '.card-add',
   '.chip',
+  '.variant-chip',
   '.carousel-nav-btn',
   '.hero-arrow',
   '.icon-btn',

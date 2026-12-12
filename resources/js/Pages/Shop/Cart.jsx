@@ -4,7 +4,14 @@ import ShopLayout from '../../Layouts/ShopLayout.jsx'
 import { ProductImage } from '../../Components/Motif.jsx'
 import SectionTitle from '../../Components/SectionTitle.jsx'
 import CheckoutSteps from '../../Components/CheckoutSteps.jsx'
-import { changeQty, readCart, removeItem, MAX_QTY } from '../../Lib/cart.js'
+import {
+  changeQty,
+  MAX_QTY,
+  readCart,
+  removeItem,
+  resolveLinePrice,
+  resolveVariantDisplay,
+} from '../../Lib/cart.js'
 import { formatRupiah } from '../../Lib/format.js'
 import { makeT, readLang } from '../../Lib/i18n.js'
 
@@ -36,7 +43,19 @@ export default function Cart({ products = [] }) {
   const items = cart
     .map((i) => {
       const p = byId[i.id]
-      return p ? { ...p, key: i.k, size: i.size, qty: i.qty, lineTotal: p.harga * i.qty } : null
+      if (!p) return null
+      const unitPrice = resolveLinePrice(p, i.variant)
+      const display = resolveVariantDisplay(p, i.variant)
+      return {
+        ...p,
+        ...display,
+        key: i.k,
+        size: i.size,
+        variant: i.variant || '',
+        qty: i.qty,
+        unitPrice,
+        lineTotal: unitPrice * i.qty,
+      }
     })
     .filter(Boolean)
 
@@ -76,32 +95,38 @@ export default function Cart({ products = [] }) {
 
         <div className="checkout-layout">
           <div className="cart-list">
-            {items.map((item) => (
-              <div className="cart-item" key={item.key}>
-                <Link href={`/produk/${item.slug}`} className="cart-item-thumb">
-                  <ProductImage product={item} />
-                </Link>
-                <div className="grow">
-                  <Link href={`/produk/${item.slug}`} className="cart-item-title">
-                    <strong>{item.nama}</strong>
+            {items.map((item) => {
+              const itemHref = item.variant
+                ? `/produk/${item.slug}?varian=${encodeURIComponent(item.variant)}`
+                : `/produk/${item.slug}`
+              return (
+                <div className="cart-item" key={item.key}>
+                  <Link href={itemHref} className="cart-item-thumb">
+                    <ProductImage product={item} />
                   </Link>
-                  <div className="cart-item-sub">
-                    {item.size && <span className="drawer-pill">{t('size_label')} {item.size}</span>}
-                    <span className="muted-text">{formatRupiah(item.harga)} / pcs</span>
+                  <div className="grow">
+                    <Link href={itemHref} className="cart-item-title">
+                      <strong>{item.nama}</strong>
+                    </Link>
+                    <div className="cart-item-sub">
+                      {item.variant && <span className="drawer-pill">{item.variant}</span>}
+                      {item.size && <span className="drawer-pill">{t('size_label')} {item.size}</span>}
+                      <span className="muted-text">{formatRupiah(item.unitPrice)} / pcs</span>
+                    </div>
                   </div>
-                </div>
-                <div className="cart-item-controls">
-                  <div className="quantity">
-                    <button type="button" onClick={() => setCart(changeQty(item.key, -1))} aria-label="Kurangi">−</button>
-                    <span>{item.qty}</span>
-                    <button type="button" onClick={() => setCart(changeQty(item.key, 1))} aria-label="Tambah" disabled={item.qty >= MAX_QTY}>+</button>
+                  <div className="cart-item-controls">
+                    <div className="quantity">
+                      <button type="button" onClick={() => setCart(changeQty(item.key, -1))} aria-label="Kurangi">−</button>
+                      <span>{item.qty}</span>
+                      <button type="button" onClick={() => setCart(changeQty(item.key, 1))} aria-label="Tambah" disabled={item.qty >= MAX_QTY}>+</button>
+                    </div>
+                    <strong className="price">{formatRupiah(item.lineTotal)}</strong>
+                    <button type="button" className="remove" onClick={() => setCart(removeItem(item.key))}>{t('remove')}</button>
                   </div>
-                  <strong className="price">{formatRupiah(item.lineTotal)}</strong>
-                  <button type="button" className="remove" onClick={() => setCart(removeItem(item.key))}>{t('remove')}</button>
+                  {item.qty >= MAX_QTY && <span className="qty-note">{t('qty_max')}</span>}
                 </div>
-                {item.qty >= MAX_QTY && <span className="qty-note">{t('qty_max')}</span>}
-              </div>
-            ))}
+              )
+            })}
           </div>
 
           <aside className="summary">

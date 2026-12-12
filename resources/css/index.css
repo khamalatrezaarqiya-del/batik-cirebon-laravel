@@ -1455,6 +1455,49 @@ h1, h2, h3, h4 {
   letter-spacing: .01em;
 }
 
+.card-swatches {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 4px;
+}
+.card-swatch {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(23, 23, 23, 0.16);
+  background: linear-gradient(135deg, var(--sw-c1, #525252) 55%, var(--sw-c2, #d4d4d1) 55%);
+  cursor: pointer;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+.card-swatch img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.card-swatch:hover {
+  transform: scale(1.12);
+}
+.card-swatch.active {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 2.75px var(--ink);
+}
+.card-swatch-more {
+  font-family: var(--font-heading);
+  font-size: .72rem;
+  font-weight: 500;
+  color: var(--muted);
+  line-height: 1;
+  margin-left: 1px;
+}
+
 /* ============ Section 4 — Editorial Featured Collection ============ */
 .editorial-feature {
   margin-top: var(--s-16);
@@ -2562,6 +2605,59 @@ h1, h2, h3, h4 {
   font-weight: 600;
   color: var(--ink);
 }
+.option-selected-value {
+  font-weight: 400;
+  color: var(--ink-secondary);
+}
+.variant-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.variant-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px 5px 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: .84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+.variant-chip:hover {
+  border-color: var(--ink);
+  background: var(--surface-subtle);
+}
+.variant-chip.active {
+  border-color: var(--ink);
+  background: var(--surface-muted);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.variant-thumb {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: calc(var(--r-sm) - 2px);
+  overflow: hidden;
+  background: var(--surface-muted);
+  display: block;
+}
+.variant-thumb svg,
+.variant-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.variant-name {
+  line-height: 1.25;
+  text-align: left;
+}
 .option-group {
   display: flex;
   gap: var(--s-2);
@@ -2612,7 +2708,7 @@ h1, h2, h3, h4 {
 }
 
 .detail-specs {
-  margin-top: var(--s-8);
+  margin-top: var(--s-6);
   border-top: 1px solid var(--border);
 }
 .spec-row {
@@ -2620,9 +2716,9 @@ h1, h2, h3, h4 {
   justify-content: space-between;
   align-items: baseline;
   gap: var(--s-4);
-  padding: var(--s-3) 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--border);
-  font-size: .875rem;
+  font-size: .85rem;
 }
 .spec-row dt {
   color: var(--muted);
@@ -4024,6 +4120,7 @@ h1, h2, h3, h4 {
 
 /* ============ Tactile Micro-Interaction Layer (Origin-Aware Ripple & Spring Press) ============ */
 .chip,
+.variant-chip,
 .carousel-nav-btn,
 .hero-arrow,
 .icon-btn,
@@ -4068,6 +4165,7 @@ h1, h2, h3, h4 {
   transform: scale(0.92);
 }
 .chip:active,
+.variant-chip:active,
 .size-tab:active,
 .filter-opt:active,
 .radio-row:active {
@@ -4586,6 +4684,24 @@ h1, h2, h3, h4 {
   }
   .card-body .price {
     font-size: .82rem;
+  }
+  .card-swatches {
+    gap: 6px;
+    margin-top: 3px;
+  }
+  .card-swatch {
+    width: 14px;
+    height: 14px;
+  }
+  .variant-chip {
+    padding: 4px 11px 4px 4px;
+    gap: 8px;
+    font-size: .8rem;
+  }
+  .variant-thumb {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
   }
   .card-add {
     width: 34px;
