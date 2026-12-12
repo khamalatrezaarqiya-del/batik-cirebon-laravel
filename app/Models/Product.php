@@ -61,6 +61,12 @@ class Product extends Model
             if (blank($product->slug)) {
                 $product->slug = static::uniqueSlug($product->nama, $product->id);
             }
+            if (blank($product->c1)) {
+                $product->c1 = '#6b3d1f';
+            }
+            if (blank($product->c2)) {
+                $product->c2 = '#e6b871';
+            }
         });
     }
 
@@ -77,8 +83,18 @@ class Product extends Model
         return $slug;
     }
 
+    public const VARIANT_TIPE_SUGGESTIONS = [
+        'Couple Set',
+        'Kemeja Pria',
+        'Gamis Wanita',
+        'Tunik Wanita',
+        'Blouse Wanita',
+        'Sarimbit Keluarga',
+        'Kain Sarimbit',
+    ];
+
     /**
-     * Normalisasi daftar varian motif/warna agar seragam di katalog, detail produk, dan validasi checkout.
+     * Normalisasi daftar varian motif/tipe agar seragam di katalog, detail produk, dan validasi checkout.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -98,10 +114,18 @@ class Product extends Model
                 continue;
             }
             $rawPrice = isset($item['harga']) ? (int) preg_replace('/\D/', '', (string) $item['harga']) : 0;
+            $tipe = trim((string) ($item['tipe'] ?? ''));
+            $bahan = trim((string) ($item['bahan'] ?? ''));
+            $teknik = trim((string) ($item['teknik'] ?? ''));
+            $deskripsi = trim((string) ($item['deskripsi'] ?? ''));
 
             $out[] = [
                 'name' => mb_substr($name, 0, 120),
+                'tipe' => $tipe !== '' ? mb_substr($tipe, 0, 60) : null,
                 'motif' => filled($item['motif'] ?? null) ? (string) $item['motif'] : ($this->motif ?: 'mega'),
+                'bahan' => array_key_exists($bahan, self::BAHAN_OPTIONS) ? $bahan : null,
+                'teknik' => array_key_exists($teknik, self::TEKNIK_OPTIONS) ? $teknik : null,
+                'deskripsi' => $deskripsi !== '' ? mb_substr($deskripsi, 0, 300) : null,
                 'c1' => filled($item['c1'] ?? null) ? (string) $item['c1'] : ($this->c1 ?: '#6b3d1f'),
                 'c2' => filled($item['c2'] ?? null) ? (string) $item['c2'] : ($this->c2 ?: '#e6b871'),
                 'foto' => filled($item['foto'] ?? null) ? (string) $item['foto'] : null,
@@ -110,6 +134,25 @@ class Product extends Model
         }
 
         return $out;
+    }
+
+    /** Menentukan apakah produk memerlukan pilihan ukuran busana (S-XXL), termasuk kategori Sarimbit/Couple. */
+    public function needsSizeSelection(): bool
+    {
+        $catSlug = mb_strtolower((string) ($this->category?->slug ?? ''));
+        $catName = mb_strtolower((string) ($this->category?->nama ?? ''));
+
+        if ($catSlug === 'pakaian') {
+            return true;
+        }
+
+        if (in_array($catSlug, ['kain', 'aksesoris'], true)) {
+            return false;
+        }
+
+        $haystack = trim($catSlug.' '.$catName.' '.mb_strtolower((string) $this->nama));
+
+        return preg_match('/\b(pakaian|sarimbit|couple|busana|baju|kemeja|gamis|dress|tunik|blouse|kebaya|hem|outer)\b/u', $haystack) === 1;
     }
 
     public function resolveVariantPrice(?string $variantName): int

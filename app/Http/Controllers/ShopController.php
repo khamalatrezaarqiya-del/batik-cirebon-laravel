@@ -135,9 +135,15 @@ class ShopController extends Controller
             ->where('is_active', true)
             ->with('category:id,slug,nama')
             ->when($cat !== 'all', fn ($q) => $q->whereHas('category', fn ($c) => $c->where('slug', $cat)))
-            ->when($motif !== 'all', fn ($q) => $q->where('motif', $motif))
-            ->when($bahan !== 'all', fn ($q) => $q->where('bahan', $bahan))
-            ->when($teknik !== 'all', fn ($q) => $q->where('teknik', $teknik))
+            ->when($motif !== 'all', fn ($q) => $q->where(fn ($w) => $w
+                ->where('motif', $motif)
+                ->orWhereRaw("COALESCE(variants, '') LIKE ? ESCAPE '!'", ['%"motif":"'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $motif).'"%'])))
+            ->when($bahan !== 'all', fn ($q) => $q->where(fn ($w) => $w
+                ->where('bahan', $bahan)
+                ->orWhereRaw("COALESCE(variants, '') LIKE ? ESCAPE '!'", ['%"bahan":"'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $bahan).'"%'])))
+            ->when($teknik !== 'all', fn ($q) => $q->where(fn ($w) => $w
+                ->where('teknik', $teknik)
+                ->orWhereRaw("COALESCE(variants, '') LIKE ? ESCAPE '!'", ['%"teknik":"'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $teknik).'"%'])))
             ->when($gender !== 'all', fn ($q) => $q->where('gender', $gender))
             ->when($price === 'under-200', fn ($q) => $q->where('harga', '<', 200000))
             ->when($price === '200-350', fn ($q) => $q->whereBetween('harga', [200000, 350000]))
@@ -151,7 +157,8 @@ class ShopController extends Controller
                 ->orWhereRaw("COALESCE(deskripsi, '') LIKE ? ESCAPE '!'", ["%{$escapedTerm}%"])
                 ->orWhereRaw("motif LIKE ? ESCAPE '!'", ["%{$escapedTerm}%"])
                 ->orWhereRaw("COALESCE(bahan, '') LIKE ? ESCAPE '!'", ["%{$escapedTerm}%"])
-                ->orWhereRaw("COALESCE(teknik, '') LIKE ? ESCAPE '!'", ["%{$escapedTerm}%"])))
+                ->orWhereRaw("COALESCE(teknik, '') LIKE ? ESCAPE '!'", ["%{$escapedTerm}%"])
+                ->orWhereRaw("COALESCE(variants, '') LIKE ? ESCAPE '!'", ["%{$escapedTerm}%"])))
             ->when($sort === 'best', fn ($q) => $q
                 ->withSum('orderItems as sold_qty', 'qty')
                 ->orderByDesc('is_best_seller')
@@ -927,13 +934,17 @@ class ShopController extends Controller
         return Storage::disk('public')->url($foto);
     }
 
-    /** Bentuk seragam yang dikirim ke React (termasuk varian motif jika tersedia). */
+    /** Bentuk seragam yang dikirim ke React (termasuk varian tipe/motif jika tersedia). */
     private function card(Product $p): array
     {
         $variants = collect($p->normalizedVariants())
             ->map(fn (array $v) => [
                 'name' => $v['name'],
+                'tipe' => $v['tipe'],
                 'motif' => $v['motif'],
+                'bahan' => $v['bahan'],
+                'teknik' => $v['teknik'],
+                'deskripsi' => $v['deskripsi'],
                 'c1' => $v['c1'],
                 'c2' => $v['c2'],
                 'foto' => $this->resolvePhotoUrl($v['foto']),
@@ -942,11 +953,19 @@ class ShopController extends Controller
             ->values()
             ->all();
 
+        $allPrices = collect($variants)
+            ->map(fn (array $v) => ($v['harga'] ?? 0) > 0 ? (int) $v['harga'] : (int) $p->harga);
+        if ($allPrices->isEmpty()) {
+            $allPrices = collect([(int) $p->harga]);
+        }
+
         return [
             'id' => $p->id,
             'nama' => $p->nama,
             'slug' => $p->slug,
             'harga' => $p->harga,
+            'price_min' => (int) $allPrices->min(),
+            'price_max' => (int) $allPrices->max(),
             'motif' => $p->motif,
             'bahan' => $p->bahan,
             'teknik' => $p->teknik,
@@ -955,6 +974,7 @@ class ShopController extends Controller
             'c2' => $p->c2,
             'foto' => $this->resolvePhotoUrl($p->foto),
             'variants' => $variants,
+            'has_sizes' => $p->needsSizeSelection(),
             'stok' => $p->stok,
             'kategori' => $p->category?->slug,
             'kategori_nama' => $p->category?->nama,

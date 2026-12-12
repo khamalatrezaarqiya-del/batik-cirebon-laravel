@@ -185,8 +185,8 @@ export default function Home({ featured = [], newest = [], categories = [], hero
           <h2>{t('browse_category')}</h2>
         </div>
 
-        <div className="category-lookbook">
-          {categories.slice(0, 3).map((cat, idx) => (
+        <div className={`category-lookbook${categories.length >= 4 ? ' cols-4' : ''}`}>
+          {categories.slice(0, 6).map((cat, idx) => (
             <Link
               key={cat.slug}
               href={`/katalog?cat=${cat.slug}`}

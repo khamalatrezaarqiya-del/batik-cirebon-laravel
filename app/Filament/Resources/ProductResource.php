@@ -139,30 +139,69 @@ class ProductResource extends Resource
                                 ->columnSpanFull(),
                         ]),
 
-                    Forms\Components\Section::make('Varian Motif & Warna (Dalam 1 Produk)')
-                        ->description('Jika produk ini memiliki beberapa pilihan motif atau warna, tambahkan di sini agar pembeli cukup memilih varian dalam 1 tampilan katalog.')
-                        ->collapsed(fn (?Product $record) => empty($record?->variants))
+                    Forms\Components\Section::make('Tipe & Varian Motif (Dalam 1 Katalog Produk)')
+                        ->description('Cocok untuk katalog bermotif banyak seperti SARIMBIT. Semua tipe (Couple Set, Kemeja Pria, Gamis Wanita) dan seluruh pilihan motif cukup dimasukkan ke 1 produk ini.')
                         ->schema([
+                            Forms\Components\Fieldset::make('Upload Banyak Foto Motif Sekaligus (Cepat)')
+                                ->schema([
+                                    Forms\Components\FileUpload::make('bulk_variant_photos')
+                                        ->label('Pilih Beberapa Foto Motif Sekaligus')
+                                        ->disk('public')
+                                        ->visibility('public')
+                                        ->directory('products/variants')
+                                        ->multiple()
+                                        ->reorderable()
+                                        ->image()
+                                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                                        ->maxSize(2048)
+                                        ->imagePreviewHeight('96')
+                                        ->fetchFileInformation(false)
+                                        ->helperText('Tarik atau pilih beberapa foto sekaligus (misal 10 motif Sarimbit). Saat disimpan, tiap foto otomatis menjadi 1 varian di bawah.')
+                                        ->columnSpanFull(),
+
+                                    Forms\Components\TextInput::make('bulk_variant_tipe')
+                                        ->label('Tipe Default Foto Massal (Opsional)')
+                                        ->placeholder('Contoh: Couple Set, Kemeja Pria, Gamis Wanita')
+                                        ->datalist(Product::VARIANT_TIPE_SUGGESTIONS)
+                                        ->maxLength(60),
+
+                                    Forms\Components\TextInput::make('bulk_variant_harga')
+                                        ->label('Harga Default Foto Massal (Opsional)')
+                                        ->inputMode('numeric')
+                                        ->prefix('Rp')
+                                        ->nullable()
+                                        ->helperText('Kosongkan jika ikut harga jual utama.'),
+                                ])
+                                ->columns(2),
+
                             Forms\Components\Repeater::make('variants')
-                                ->label('Daftar Varian Motif')
+                                ->label('Daftar Tipe & Varian Motif')
                                 ->defaultItems(0)
                                 ->collapsible()
                                 ->cloneable()
                                 ->reorderable()
-                                ->addActionLabel('Tambah Varian Motif')
-                                ->itemLabel(fn (array $state): ?string => filled($state['name'] ?? null) ? $state['name'] : 'Varian Baru')
+                                ->addActionLabel('Tambah Varian Motif / Tipe')
+                                ->itemLabel(function (array $state): ?string {
+                                    $parts = array_filter([
+                                        filled($state['tipe'] ?? null) ? trim((string) $state['tipe']) : null,
+                                        filled($state['name'] ?? null) ? trim((string) $state['name']) : null,
+                                    ]);
+
+                                    return $parts ? implode(' · ', $parts) : 'Varian Baru';
+                                })
                                 ->schema([
                                     Forms\Components\TextInput::make('name')
                                         ->label('Nama Varian / Motif')
-                                        ->placeholder('Contoh: Mega Mendung Indigo')
+                                        ->placeholder('Contoh: Sarimbit Mega Mendung Navy')
                                         ->required()
                                         ->maxLength(120),
 
-                                    Forms\Components\Select::make('motif')
-                                        ->label('Jenis Motif')
-                                        ->options(Product::MOTIF_OPTIONS)
-                                        ->default('mega')
-                                        ->native(false),
+                                    Forms\Components\TextInput::make('tipe')
+                                        ->label('Tipe / Model (Opsional)')
+                                        ->placeholder('Contoh: Couple Set, Kemeja Pria, Gamis Wanita')
+                                        ->datalist(Product::VARIANT_TIPE_SUGGESTIONS)
+                                        ->maxLength(60)
+                                        ->helperText('Dipakai sebagai tab penyaring tipe di dalam halaman produk.'),
 
                                     Forms\Components\TextInput::make('harga')
                                         ->label('Harga Khusus Varian (Opsional)')
@@ -175,20 +214,16 @@ class ProductResource extends Resource
 
                                             return $num > 0 ? $num : null;
                                         })
-                                        ->helperText('Kosongkan jika harga sama dengan harga utama.'),
+                                        ->helperText('Kosongkan jika sama dengan harga utama.'),
 
-                                    Forms\Components\Grid::make(2)->schema([
-                                        Forms\Components\ColorPicker::make('c1')
-                                            ->label('Warna Dasar')
-                                            ->default('#6b3d1f'),
-
-                                        Forms\Components\ColorPicker::make('c2')
-                                            ->label('Warna Aksen')
-                                            ->default('#e6b871'),
-                                    ]),
+                                    Forms\Components\Select::make('motif')
+                                        ->label('Corak Motif')
+                                        ->options(Product::MOTIF_OPTIONS)
+                                        ->default('mega')
+                                        ->native(false),
 
                                     Forms\Components\FileUpload::make('foto')
-                                        ->label('Foto Varian (Opsional)')
+                                        ->label('Foto Varian')
                                         ->disk('public')
                                         ->visibility('public')
                                         ->directory('products/variants')
@@ -197,8 +232,36 @@ class ProductResource extends Resource
                                         ->maxSize(2048)
                                         ->imagePreviewHeight('130')
                                         ->fetchFileInformation(false)
-                                        ->helperText('Foto khusus untuk varian ini. Kosongkan jika memakai pratinjau motif SVG warna di atas.')
+                                        ->helperText('Foto khusus motif/tipe ini (JPG/PNG/WebP maks. 2 MB).')
                                         ->columnSpanFull(),
+
+                                    Forms\Components\Select::make('bahan')
+                                        ->label('Bahan Khusus (Opsional)')
+                                        ->options(Product::BAHAN_OPTIONS)
+                                        ->placeholder('Ikut bahan produk utama')
+                                        ->native(false),
+
+                                    Forms\Components\Select::make('teknik')
+                                        ->label('Teknik Khusus (Opsional)')
+                                        ->options(Product::TEKNIK_OPTIONS)
+                                        ->placeholder('Ikut teknik produk utama')
+                                        ->native(false),
+
+                                    Forms\Components\TextInput::make('deskripsi')
+                                        ->label('Catatan Singkat Varian (Opsional)')
+                                        ->placeholder('Contoh: Sudah termasuk kemeja lengan panjang pria dan gamis wanita.')
+                                        ->maxLength(300)
+                                        ->columnSpanFull(),
+
+                                    Forms\Components\Grid::make(2)->schema([
+                                        Forms\Components\ColorPicker::make('c1')
+                                            ->label('Warna Cadangan 1')
+                                            ->default('#6b3d1f'),
+
+                                        Forms\Components\ColorPicker::make('c2')
+                                            ->label('Warna Cadangan 2')
+                                            ->default('#e6b871'),
+                                    ])->columnSpanFull(),
                                 ])
                                 ->columns(2),
                         ]),
@@ -492,6 +555,52 @@ class ProductResource extends Resource
                 ]),
             ])
             ->defaultSort('id', 'desc');
+    }
+
+    /** Gabungkan foto massal yang baru diunggah ke dalam array variants produk sebelum disimpan. */
+    public static function mergeBulkVariantPhotos(array $data): array
+    {
+        $bulkPhotos = $data['bulk_variant_photos'] ?? [];
+        $bulkTipe = filled($data['bulk_variant_tipe'] ?? null) ? trim((string) $data['bulk_variant_tipe']) : null;
+        $bulkPriceNum = isset($data['bulk_variant_harga'])
+            ? (int) preg_replace('/\D/', '', (string) $data['bulk_variant_harga'])
+            : 0;
+        $bulkPrice = $bulkPriceNum > 0 ? $bulkPriceNum : null;
+
+        unset($data['bulk_variant_photos'], $data['bulk_variant_tipe'], $data['bulk_variant_harga']);
+
+        if (is_array($bulkPhotos) && count($bulkPhotos) > 0) {
+            $variants = is_array($data['variants'] ?? null) ? array_values($data['variants']) : [];
+            $prefix = $bulkTipe ?: 'Motif';
+            $counter = count($variants);
+
+            foreach ($bulkPhotos as $photoPath) {
+                if (! is_string($photoPath) || trim($photoPath) === '') {
+                    continue;
+                }
+                $counter++;
+                $variants[] = [
+                    'name' => "{$prefix} {$counter}",
+                    'tipe' => $bulkTipe,
+                    'motif' => $data['motif'] ?? 'mega',
+                    'bahan' => null,
+                    'teknik' => null,
+                    'deskripsi' => null,
+                    'c1' => $data['c1'] ?? '#6b3d1f',
+                    'c2' => $data['c2'] ?? '#e6b871',
+                    'foto' => $photoPath,
+                    'harga' => $bulkPrice,
+                ];
+            }
+
+            $data['variants'] = $variants;
+
+            if (empty($data['foto']) && ! empty($variants[0]['foto'])) {
+                $data['foto'] = $variants[0]['foto'];
+            }
+        }
+
+        return $data;
     }
 
     public static function getPages(): array

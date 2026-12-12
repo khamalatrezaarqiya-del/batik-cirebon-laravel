@@ -995,6 +995,10 @@ h1, h2, h3, h4 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--s-6);
 }
+.category-lookbook.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-5);
+}
 .lookbook-card {
   position: relative;
   display: block;
@@ -1454,6 +1458,20 @@ h1, h2, h3, h4 {
   color: var(--ink-secondary);
   letter-spacing: .01em;
 }
+.card-price-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.card-variant-count {
+  font-family: var(--font-heading);
+  font-size: .72rem;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
 
 .card-swatches {
   display: flex;
@@ -1476,6 +1494,12 @@ h1, h2, h3, h4 {
   justify-content: center;
   transition: transform var(--dur-fast) ease, box-shadow var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
+.card-swatch.is-photo {
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  background: var(--surface-muted);
+}
 .card-swatch img {
   width: 100%;
   height: 100%;
@@ -1483,7 +1507,7 @@ h1, h2, h3, h4 {
   display: block;
 }
 .card-swatch:hover {
-  transform: scale(1.12);
+  transform: scale(1.1);
 }
 .card-swatch.active {
   border-color: var(--ink);
@@ -1494,8 +1518,12 @@ h1, h2, h3, h4 {
   font-size: .72rem;
   font-weight: 500;
   color: var(--muted);
+  text-decoration: none;
   line-height: 1;
-  margin-left: 1px;
+  margin-left: 2px;
+}
+.card-swatch-more:hover {
+  color: var(--ink);
 }
 
 /* ============ Section 4 — Editorial Featured Collection ============ */
@@ -2526,6 +2554,7 @@ h1, h2, h3, h4 {
 }
 
 .detail-media {
+  position: relative;
   aspect-ratio: 4 / 5;
   border-radius: 0;
   overflow: hidden;
@@ -2537,6 +2566,44 @@ h1, h2, h3, h4 {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.detail-media-nav {
+  position: absolute;
+  right: var(--s-4);
+  bottom: var(--s-4);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(23, 23, 23, 0.1);
+}
+.detail-media-btn {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+.detail-media-btn:hover {
+  background: var(--surface-muted);
+}
+.detail-media-counter {
+  font-family: var(--font-heading);
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+  padding: 0 6px;
 }
 
 .detail-category {
@@ -2608,6 +2675,127 @@ h1, h2, h3, h4 {
 .option-selected-value {
   font-weight: 400;
   color: var(--ink-secondary);
+}
+.option-count-meta {
+  font-family: var(--font-heading);
+  font-size: .78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.variant-type-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: var(--s-3);
+}
+.variant-type-tab {
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-family: var(--font-heading);
+  font-size: .78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.variant-type-tab:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.variant-type-tab.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+.variant-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: var(--s-2);
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 1px;
+}
+.variant-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+.variant-card:hover {
+  border-color: var(--ink);
+  background: var(--surface-subtle);
+}
+.variant-card.active {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  background: var(--surface-subtle);
+}
+.variant-card-media {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  overflow: hidden;
+  background: var(--surface-muted);
+  display: block;
+}
+.variant-card-media svg,
+.variant-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.variant-card-body {
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.variant-card-type {
+  font-family: var(--font-heading);
+  font-size: .64rem;
+  font-weight: 600;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.variant-card-name {
+  font-family: var(--font-heading);
+  font-size: .78rem;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.28;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.variant-card-price {
+  font-family: var(--font-heading);
+  font-size: .73rem;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.variant-desc-note {
+  margin-top: var(--s-3);
+  padding-left: 10px;
+  border-left: 2px solid var(--border-strong);
+  font-size: .84rem;
+  color: var(--ink-secondary);
+  line-height: 1.55;
 }
 .variant-grid {
   display: flex;
@@ -4121,6 +4309,9 @@ h1, h2, h3, h4 {
 /* ============ Tactile Micro-Interaction Layer (Origin-Aware Ripple & Spring Press) ============ */
 .chip,
 .variant-chip,
+.variant-card,
+.variant-type-tab,
+.detail-media-btn,
 .carousel-nav-btn,
 .hero-arrow,
 .icon-btn,
@@ -4166,6 +4357,8 @@ h1, h2, h3, h4 {
 }
 .chip:active,
 .variant-chip:active,
+.variant-card:active,
+.variant-type-tab:active,
 .size-tab:active,
 .filter-opt:active,
 .radio-row:active {
@@ -4386,13 +4579,18 @@ h1, h2, h3, h4 {
   .hero-controls {
     bottom: var(--s-4);
   }
-  .category-lookbook {
+  .category-lookbook,
+  .category-lookbook.cols-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-4);
   }
   .category-lookbook .lookbook-card:first-child {
     grid-column: 1 / -1;
     aspect-ratio: 16 / 10;
+  }
+  .category-lookbook.cols-4 .lookbook-card:first-child {
+    grid-column: auto;
+    aspect-ratio: 3 / 4;
   }
   .dual-lookbook {
     grid-template-columns: 1fr;
@@ -4600,7 +4798,8 @@ h1, h2, h3, h4 {
     margin: var(--s-8) 0 var(--s-4);
     gap: var(--s-3);
   }
-  .category-lookbook {
+  .category-lookbook,
+  .category-lookbook.cols-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-3);
   }
@@ -4610,6 +4809,10 @@ h1, h2, h3, h4 {
   .category-lookbook .lookbook-card:first-child {
     grid-column: 1 / -1;
     aspect-ratio: 16 / 9;
+  }
+  .category-lookbook.cols-4 .lookbook-card:first-child {
+    grid-column: auto;
+    aspect-ratio: 1 / 1.05;
   }
   .lookbook-card-overlay {
     padding: var(--s-4);
@@ -4692,6 +4895,24 @@ h1, h2, h3, h4 {
   .card-swatch {
     width: 14px;
     height: 14px;
+  }
+  .card-swatch.is-photo {
+    width: 20px;
+    height: 20px;
+  }
+  .variant-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-height: 300px;
+  }
+  .variant-card-body {
+    padding: 6px;
+  }
+  .variant-card-name {
+    font-size: .74rem;
+  }
+  .detail-media-nav {
+    right: var(--s-3);
+    bottom: var(--s-3);
   }
   .variant-chip {
     padding: 4px 11px 4px 4px;

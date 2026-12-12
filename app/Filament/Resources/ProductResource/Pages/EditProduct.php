@@ -10,6 +10,20 @@ class EditProduct extends EditRecord
 {
     protected static string $resource = ProductResource::class;
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data['bulk_variant_photos'] = [];
+        $data['bulk_variant_tipe'] = null;
+        $data['bulk_variant_harga'] = null;
+
+        return $data;
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        return ProductResource::mergeBulkVariantPhotos($data);
+    }
+
     protected function getHeaderActions(): array
     {
         return [

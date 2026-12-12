@@ -519,4 +519,80 @@ class ShopTest extends TestCase
             ->assertSee('Mega Mendung Indigo')
             ->assertSee('Rp 320.000');
     }
+
+    public function test_sarimbit_single_catalog_supports_multiple_types_bulk_photos_search_and_custom_category(): void
+    {
+        $sarimbitCat = Category::create(['slug' => 'sarimbit', 'nama' => 'Sarimbit']);
+
+        // Simulasi admin membuat 1 produk SARIMBIT dan mengunggah beberapa foto motif sekaligus
+        $merged = \App\Filament\Resources\ProductResource::mergeBulkVariantPhotos([
+            'category_id' => $sarimbitCat->id,
+            'nama' => 'SARIMBIT',
+            'harga' => 275_000,
+            'motif' => 'mega',
+            'bahan' => 'viscose',
+            'teknik' => 'kombinasi',
+            'stok' => 15,
+            'is_active' => true,
+            'variants' => [
+                [
+                    'name' => 'Mega Mendung Navy',
+                    'tipe' => 'Couple Set',
+                    'motif' => 'mega',
+                    'bahan' => 'viscose',
+                    'teknik' => 'kombinasi',
+                    'deskripsi' => 'Sudah termasuk kemeja lengan panjang pria dan gamis wanita.',
+                    'harga' => 480_000,
+                    'foto' => 'products/variants/sarimbit-navy.jpg',
+                ],
+                [
+                    'name' => 'Singaan Maroon',
+                    'tipe' => 'Gamis Wanita',
+                    'motif' => 'singaan',
+                    'bahan' => 'doby',
+                    'teknik' => 'tulis',
+                    'deskripsi' => null,
+                    'harga' => 310_000,
+                    'foto' => 'products/variants/sarimbit-maroon.jpg',
+                ],
+            ],
+            'bulk_variant_photos' => [
+                'products/variants/sarimbit-bulk-1.jpg',
+                'products/variants/sarimbit-bulk-2.jpg',
+            ],
+            'bulk_variant_tipe' => 'Kemeja Pria',
+            'bulk_variant_harga' => '250.000',
+        ]);
+
+        $sarimbit = Product::create($merged);
+
+        // 2 varian manual + 2 foto massal = 4 varian dalam 1 produk SARIMBIT, dengan foto utama otomatis terisi
+        $this->assertCount(4, $sarimbit->normalizedVariants());
+        $this->assertSame('products/variants/sarimbit-navy.jpg', $sarimbit->foto);
+        $this->assertTrue($sarimbit->needsSizeSelection());
+
+        // Pencarian & filter motif menemukan produk SARIMBIT berdasarkan isi variannya
+        $this->get('/katalog?q=Couple')
+            ->assertStatus(200)
+            ->assertSee('SARIMBIT')
+            ->assertSee('&quot;price_min&quot;:250000', false)
+            ->assertSee('&quot;price_max&quot;:480000', false)
+            ->assertSee('&quot;has_sizes&quot;:true', false);
+
+        $this->get('/katalog?motif=singaan')
+            ->assertStatus(200)
+            ->assertSee('SARIMBIT');
+
+        // Kategori Sarimbit baru juga langsung muncul di Beranda & Detail Produk memuat tipe/deskripsi varian
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee('Sarimbit');
+
+        $this->get("/produk/{$sarimbit->slug}")
+            ->assertStatus(200)
+            ->assertSee('Couple Set', false)
+            ->assertSee('Gamis Wanita', false)
+            ->assertSee('Kemeja Pria', false)
+            ->assertSee('Sudah termasuk kemeja lengan panjang pria dan gamis wanita.', false);
+    }
 }

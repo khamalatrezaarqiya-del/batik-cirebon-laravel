@@ -279,7 +279,7 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
           <nav className="mainnav" aria-label="Navigasi utama">
             <Link href="/" className={path === '/' ? 'active' : ''}>{t('nav_home')}</Link>
             <Link href="/katalog" className={navClass('/katalog')}>{t('nav_catalog')}</Link>
-            {navCategories.slice(0, 4).map((cat) => (
+            {navCategories.slice(0, 5).map((cat) => (
               <Link key={cat.slug} href={`/katalog?cat=${cat.slug}`} className={navClass(`/katalog?cat=${cat.slug}`)}>
                 {lang === 'en' && ['kain', 'pakaian', 'aksesoris'].includes(cat.slug) ? t(cat.slug) : cat.nama}
               </Link>

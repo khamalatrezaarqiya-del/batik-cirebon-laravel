@@ -11,12 +11,14 @@ export default function ProductCard({
 }) {
   const [done, setDone] = useState(false)
   const [activeIdx, setActiveIdx] = useState(0)
+  const [pickedVariant, setPickedVariant] = useState(false)
   const timer = useRef(null)
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const variants = Array.isArray(product.variants) ? product.variants : []
   const hasMultipleVariants = variants.length > 1
+  const hasVariantPhotos = variants.some((v) => Boolean(v.foto))
   const activeVariant = variants[activeIdx] || variants[0] || null
 
   const displayProduct = activeVariant
@@ -33,6 +35,10 @@ export default function ProductCard({
       }
     : product
 
+  const priceMin = typeof product.price_min === 'number' ? product.price_min : displayProduct.harga
+  const priceMax = typeof product.price_max === 'number' ? product.price_max : displayProduct.harga
+  const showPriceRange = hasMultipleVariants && !pickedVariant && priceMax > priceMin
+
   const detailHref = activeVariant
     ? `/produk/${product.slug}?varian=${encodeURIComponent(activeVariant.name)}`
     : `/produk/${product.slug}`
@@ -40,7 +46,8 @@ export default function ProductCard({
   const isOutOfStock = typeof product.stok === 'number' && product.stok <= 0
   const showBest = !isOutOfStock && Boolean(product.is_best_seller)
   const showNew = !isOutOfStock && Boolean(product.is_new)
-  const needsSize = product.kategori === 'pakaian'
+  const needsSize =
+    typeof product.has_sizes === 'boolean' ? product.has_sizes : product.kategori === 'pakaian'
 
   const quickAdd = () => {
     if (isOutOfStock) return
@@ -96,33 +103,54 @@ export default function ProductCard({
 
       <div className="card-body">
         <Link className="card-title" href={detailHref}>{product.nama}</Link>
-        <span className="price">{formatRupiah(displayProduct.harga)}</span>
+        <div className="card-price-row">
+          <span className="price">
+            {showPriceRange
+              ? `${formatRupiah(priceMin)} - ${formatRupiah(priceMax)}`
+              : formatRupiah(displayProduct.harga)}
+          </span>
+          {hasMultipleVariants && (
+            <span className="card-variant-count">
+              {variants.length} {t('motif_options')}
+            </span>
+          )}
+        </div>
 
         {hasMultipleVariants && (
           <div className="card-swatches" role="group" aria-label={product.nama}>
             {variants.slice(0, 5).map((v, idx) => {
               const selected = idx === activeIdx
+              const thumbSrc = v.foto || (idx === 0 ? product.foto : null)
+              const usePhotoThumb = hasVariantPhotos && Boolean(thumbSrc)
               return (
                 <button
                   key={`${v.name}-${idx}`}
                   type="button"
-                  className={`card-swatch${selected ? ' active' : ''}`}
+                  className={`card-swatch${usePhotoThumb ? ' is-photo' : ''}${selected ? ' active' : ''}`}
                   style={{
                     '--sw-c1': v.c1 || product.c1 || '#525252',
                     '--sw-c2': v.c2 || product.c2 || '#d4d4d1',
                   }}
-                  title={v.name}
+                  title={v.tipe ? `${v.tipe} · ${v.name}` : v.name}
                   aria-label={v.name}
                   aria-pressed={selected}
-                  onMouseEnter={() => setActiveIdx(idx)}
-                  onClick={() => setActiveIdx(idx)}
+                  onMouseEnter={() => {
+                    setActiveIdx(idx)
+                    setPickedVariant(true)
+                  }}
+                  onClick={() => {
+                    setActiveIdx(idx)
+                    setPickedVariant(true)
+                  }}
                 >
-                  {v.foto && <img src={v.foto} alt="" loading="lazy" />}
+                  {usePhotoThumb && <img src={thumbSrc} alt="" loading="lazy" />}
                 </button>
               )
             })}
             {variants.length > 5 && (
-              <span className="card-swatch-more">+{variants.length - 5}</span>
+              <Link href={detailHref} className="card-swatch-more" aria-label={`+${variants.length - 5} ${t('motif_options')}`}>
+                +{variants.length - 5}
+              </Link>
             )}
           </div>
         )}

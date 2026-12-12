@@ -73,6 +73,7 @@ export const I18N = {
     // kartu & produk
     badge_new: 'Baru',
     badge_best: 'Best Seller',
+    motif_options: 'motif',
     out_of_stock: 'Habis',
     in_stock: 'Tersedia',
     stock_left: 'Stok tersisa',
@@ -305,6 +306,7 @@ export const I18N = {
 
     badge_new: 'New',
     badge_best: 'Best Seller',
+    motif_options: 'motifs',
     out_of_stock: 'Sold out',
     in_stock: 'In stock',
     stock_left: 'Available stock',

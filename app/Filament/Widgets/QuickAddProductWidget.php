@@ -47,6 +47,8 @@ class QuickAddProductWidget extends Widget implements HasForms
             'stok' => 10,
             'deskripsi' => '',
             'foto' => null,
+            'bulk_variant_photos' => [],
+            'bulk_variant_tipe' => '',
             'is_active' => true,
             'is_best_seller' => false,
             'is_new' => true,
@@ -160,6 +162,33 @@ class QuickAddProductWidget extends Widget implements HasForms
                         ->rows(3)
                         ->columnSpan(['md' => 2]),
 
+                    Forms\Components\Section::make('Tambah Banyak Motif Sekaligus (Opsional: Sarimbit, dll.)')
+                        ->description('Jika produk ini memiliki banyak foto motif/tipe (seperti SARIMBIT), unggah semuanya di sini agar otomatis menjadi pilihan varian dalam 1 katalog.')
+                        ->collapsed()
+                        ->schema([
+                            Forms\Components\FileUpload::make('bulk_variant_photos')
+                                ->label('Unggah Beberapa Foto Motif Sekaligus')
+                                ->disk('public')
+                                ->visibility('public')
+                                ->directory('products/variants')
+                                ->multiple()
+                                ->reorderable()
+                                ->image()
+                                ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                                ->maxSize(2048)
+                                ->imagePreviewHeight('96')
+                                ->fetchFileInformation(false)
+                                ->columnSpan(['md' => 2]),
+
+                            Forms\Components\TextInput::make('bulk_variant_tipe')
+                                ->label('Tipe Default (Opsional)')
+                                ->placeholder('Contoh: Couple Set, Kemeja Pria')
+                                ->datalist(Product::VARIANT_TIPE_SUGGESTIONS)
+                                ->maxLength(60),
+                        ])
+                        ->columns(['default' => 1, 'md' => 3])
+                        ->columnSpanFull(),
+
                     Forms\Components\Toggle::make('is_active')
                         ->label('Langsung tayangkan di katalog web')
                         ->default(true)
@@ -191,6 +220,32 @@ class QuickAddProductWidget extends Widget implements HasForms
             default => ['#6b3d1f', '#e6b871'],
         };
 
+        $variants = [];
+        $bulkTipe = filled($state['bulk_variant_tipe'] ?? null) ? trim((string) $state['bulk_variant_tipe']) : null;
+        $bulkPhotos = is_array($state['bulk_variant_photos'] ?? null) ? $state['bulk_variant_photos'] : [];
+        $prefix = $bulkTipe ?: 'Motif';
+
+        foreach ($bulkPhotos as $idx => $photoPath) {
+            if (! is_string($photoPath) || trim($photoPath) === '') {
+                continue;
+            }
+            $num = $idx + 1;
+            $variants[] = [
+                'name' => "{$prefix} {$num}",
+                'tipe' => $bulkTipe,
+                'motif' => $state['motif'] ?? 'mega',
+                'bahan' => null,
+                'teknik' => null,
+                'deskripsi' => null,
+                'c1' => $palette[0],
+                'c2' => $palette[1],
+                'foto' => $photoPath,
+                'harga' => null,
+            ];
+        }
+
+        $mainFoto = $state['foto'] ?: ($variants[0]['foto'] ?? null);
+
         $product = Product::create([
             'category_id' => $state['category_id'],
             'nama' => trim($state['nama']),
@@ -202,7 +257,8 @@ class QuickAddProductWidget extends Widget implements HasForms
             'gender' => $state['gender'] ?? 'unisex',
             'stok' => (int) $state['stok'],
             'deskripsi' => filled($state['deskripsi'] ?? null) ? trim($state['deskripsi']) : null,
-            'foto' => $state['foto'] ?: null,
+            'foto' => $mainFoto,
+            'variants' => count($variants) > 0 ? $variants : null,
             'c1' => $palette[0],
             'c2' => $palette[1],
             'is_active' => (bool) ($state['is_active'] ?? true),
