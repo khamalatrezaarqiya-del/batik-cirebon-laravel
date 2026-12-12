@@ -12,6 +12,8 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\HtmlString;
 
 class OrderResource extends Resource
 {
@@ -36,8 +38,9 @@ class OrderResource extends Resource
     ];
 
     private const PAYMENT_LABELS = [
-        'pending' => 'Menunggu Bayar',
-        'paid' => 'Lunas',
+        'pending' => 'Belum Bayar',
+        'submitted' => 'Bukti Terkirim (Cek)',
+        'paid' => 'Terverifikasi Lunas',
         'failed' => 'Gagal',
         'expired' => 'Kedaluwarsa',
         'cancelled' => 'Dibatalkan',
@@ -69,9 +72,15 @@ class OrderResource extends Resource
         return array_intersect_key(self::PAYMENT_LABELS, array_flip($allowed));
     }
 
+    /** Hitung HANYA pesanan baru yang sudah mengunggah bukti bayar atau COD agar admin tidak terganggu pesanan belum dibayar. */
     public static function getNavigationBadge(): ?string
     {
-        $count = Order::where('status', 'baru')->count();
+        $count = Order::where('status', 'baru')
+            ->where(function ($q) {
+                $q->where('payment_status', 'submitted')
+                    ->orWhere('payment_method', 'cod');
+            })
+            ->count();
 
         return $count > 0 ? (string) $count : null;
     }
@@ -163,6 +172,35 @@ class OrderResource extends Resource
                     ->disabled()
                     ->dehydrated(false)
                     ->helperText('Otomatis dihitung ulang (subtotal + ongkir) saat disimpan.'),
+
+                Forms\Components\Placeholder::make('payment_proof_preview')
+                    ->label('Bukti Pembayaran Pelanggan')
+                    ->columnSpanFull()
+                    ->content(function (?Order $record): HtmlString {
+                        if (! $record || ! filled($record->payment_proof)) {
+                            $msg = $record?->payment_method === 'cod'
+                                ? 'Metode COD (bayar tunai saat paket diterima, tidak perlu bukti transfer).'
+                                : 'Pelanggan belum mengunggah bukti pembayaran.';
+
+                            return new HtmlString('<p style="color:#6B7280;font-size:13px;">' . e($msg) . '</p>');
+                        }
+
+                        $url = $record->resolvedPaymentProofUrl();
+                        $time = $record->payment_submitted_at
+                            ? 'Dikirim: ' . e($record->payment_submitted_at->format('d M Y H:i'))
+                            : '';
+
+                        return new HtmlString(
+                            '<div style="display:flex;flex-direction:column;gap:8px;max-width:360px;">'
+                            . '<a href="' . e($url) . '" target="_blank" rel="noreferrer">'
+                            . '<img src="' . e($url) . '" alt="Bukti pembayaran" style="width:100%;max-height:300px;object-fit:contain;border-radius:6px;border:1px solid #E5E7EB;background:#FAFAFA;" />'
+                            . '</a>'
+                            . '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#525252;">'
+                            . '<span>' . $time . '</span>'
+                            . '<a href="' . e($url) . '" target="_blank" rel="noreferrer" style="text-decoration:underline;font-weight:500;">Buka ukuran penuh</a>'
+                            . '</div></div>'
+                        );
+                    }),
             ])->columns(2),
         ]);
     }
@@ -209,7 +247,8 @@ class OrderResource extends Resource
                     ->formatStateUsing(fn (?string $state) => self::PAYMENT_LABELS[$state ?: 'pending'] ?? ($state ?: 'pending'))
                     ->color(fn (?string $state) => match ($state ?: 'pending') {
                         'paid' => 'success',
-                        'pending', 'refund_pending' => 'warning',
+                        'submitted', 'refund_pending' => 'warning',
+                        'pending' => 'gray',
                         'failed', 'expired', 'cancelled' => 'danger',
                         default => 'gray',
                     }),
@@ -295,14 +334,43 @@ class OrderResource extends Resource
                     }),
             ])
             ->actions([
+                Tables\Actions\Action::make('viewProof')
+                    ->label('Lihat Bukti')
+                    ->icon('heroicon-o-photo')
+                    ->color('info')
+                    ->visible(fn (Order $r) => filled($r->payment_proof))
+                    ->modalHeading(fn (Order $r) => "Bukti Pembayaran {$r->order_code}")
+                    ->modalContent(function (Order $r): HtmlString {
+                        $url = $r->resolvedPaymentProofUrl();
+                        $sentAt = $r->payment_submitted_at?->format('d M Y H:i') ?? '-';
+                        $total = 'Rp ' . number_format((int) $r->grand_total, 0, ',', '.');
+                        $isDp = $r->payment_method === 'dp50';
+                        $dpText = $isDp
+                            ? ' · DP 50%: <strong>Rp ' . number_format((int) ceil($r->grand_total / 2), 0, ',', '.') . '</strong>'
+                            : '';
+
+                        return new HtmlString(
+                            '<div style="display:flex;flex-direction:column;gap:12px;">'
+                            . '<div style="font-size:13px;color:#525252;">Penerima: <strong>' . e($r->recipient_name) . '</strong> · Total: <strong>' . e($total) . '</strong>' . $dpText . '<br>Dikirim: ' . e($sentAt) . '</div>'
+                            . '<a href="' . e($url) . '" target="_blank" rel="noreferrer">'
+                            . '<img src="' . e($url) . '" alt="Bukti pembayaran" style="width:100%;max-height:460px;object-fit:contain;border-radius:6px;border:1px solid #E5E7EB;background:#FAFAFA;" />'
+                            . '</a></div>'
+                        );
+                    })
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Tutup'),
+
                 Tables\Actions\Action::make('markPaid')
                     ->label('Verifikasi Lunas')
                     ->icon('heroicon-o-banknotes')
                     ->color('success')
-                    ->visible(fn (Order $r) => ($r->payment_status ?: 'pending') === 'pending' && $r->status !== 'batal')
+                    ->visible(fn (Order $r) => $r->status !== 'batal' && (
+                        ($r->payment_status ?: 'pending') === 'submitted'
+                        || ($r->payment_method === 'cod' && ($r->payment_status ?: 'pending') === 'pending')
+                    ))
                     ->requiresConfirmation()
-                    ->modalHeading(fn (Order $r) => "Tandai Pembayaran {$r->order_code} Lunas?")
-                    ->modalDescription('Pastikan mutasi rekening atau QRIS sesuai dengan nominal pesanan sebelum memverifikasi pembayaran.')
+                    ->modalHeading(fn (Order $r) => "Verifikasi Pembayaran {$r->order_code}?")
+                    ->modalDescription('Pastikan bukti transfer / mutasi rekening atau QRIS sudah cocok. Pesanan akan otomatis berubah ke status Diproses.')
                     ->action(function (Order $record): void {
                         $updates = ['payment_status' => 'paid'];
                         if ($record->status === 'baru') {
@@ -312,7 +380,40 @@ class OrderResource extends Resource
 
                         Notification::make()
                             ->title("Pembayaran {$record->order_code} terverifikasi lunas")
+                            ->body('Status pesanan diperbarui ke Diproses. Anda bisa langsung mengabari pelanggan via WhatsApp.')
                             ->success()
+                            ->actions([
+                                NotificationAction::make('contactCustomer')
+                                    ->label('Hubungi Pelanggan via WA')
+                                    ->url(self::customerWaUrl($record), shouldOpenInNewTab: true),
+                            ])
+                            ->send();
+                    }),
+
+                Tables\Actions\Action::make('rejectProof')
+                    ->label('Tolak Bukti')
+                    ->icon('heroicon-o-x-circle')
+                    ->color('danger')
+                    ->visible(fn (Order $r) => ($r->payment_status ?: 'pending') === 'submitted' && $r->status === 'baru')
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (Order $r) => "Tolak Bukti Pembayaran {$r->order_code}?")
+                    ->modalDescription('Status pembayaran akan dikembalikan ke Belum Bayar agar pelanggan mengunggah ulang bukti yang valid.')
+                    ->action(function (Order $record): void {
+                        $oldProof = $record->payment_proof;
+                        $record->update([
+                            'payment_status' => 'pending',
+                            'payment_proof' => null,
+                            'payment_submitted_at' => null,
+                        ]);
+
+                        if (filled($oldProof) && Storage::disk('public')->exists($oldProof)) {
+                            Storage::disk('public')->delete($oldProof);
+                        }
+
+                        Notification::make()
+                            ->title("Bukti pembayaran {$record->order_code} ditolak")
+                            ->body('Pelanggan akan diminta mengunggah bukti pembayaran yang sesuai di halaman pesanan.')
+                            ->warning()
                             ->send();
                     }),
 
@@ -320,7 +421,10 @@ class OrderResource extends Resource
                     ->label('Konfirmasi')
                     ->icon('heroicon-o-check-circle')
                     ->color('primary')
-                    ->visible(fn (Order $r) => $r->status === 'baru')
+                    ->visible(fn (Order $r) => $r->status === 'baru' && (
+                        $r->payment_method === 'cod'
+                        || in_array($r->payment_status ?: 'pending', ['submitted', 'paid'], true)
+                    ))
                     ->requiresConfirmation()
                     ->modalHeading(fn (Order $r) => "Konfirmasi Pesanan {$r->order_code}?")
                     ->modalDescription('Status pesanan akan diubah menjadi Diproses. Setelah itu Anda dapat langsung menghubungi pelanggan via WhatsApp.')
@@ -334,6 +438,29 @@ class OrderResource extends Resource
                             ->actions([
                                 NotificationAction::make('contactCustomer')
                                     ->label('Hubungi Pelanggan via WA')
+                                    ->url(self::customerWaUrl($record), shouldOpenInNewTab: true),
+                            ])
+                            ->send();
+                    }),
+
+                Tables\Actions\Action::make('markShipped')
+                    ->label('Kirim Paket')
+                    ->icon('heroicon-o-truck')
+                    ->color('primary')
+                    ->visible(fn (Order $r) => $r->status === 'diproses')
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (Order $r) => "Tandai Pesanan {$r->order_code} Sudah Dikirim?")
+                    ->modalDescription('Setelah status diubah ke Dikirim, pelanggan baru dapat menekan tombol Konfirmasi Pesanan Diterima di website.')
+                    ->action(function (Order $record): void {
+                        $record->update(['status' => 'dikirim']);
+
+                        Notification::make()
+                            ->title("Pesanan {$record->order_code} ditandai Dikirim")
+                            ->body("Kabari {$record->recipient_name} bahwa paket sudah dikirim beserta nomor resi via WhatsApp.")
+                            ->success()
+                            ->actions([
+                                NotificationAction::make('contactShipped')
+                                    ->label('Kabari Pelanggan via WA')
                                     ->url(self::customerWaUrl($record), shouldOpenInNewTab: true),
                             ])
                             ->send();

@@ -29,7 +29,16 @@ class StoreStatsOverview extends BaseWidget
         $activeProducts = Product::where('is_active', true)->count();
         $totalProducts = Product::count();
         $lowStock = Product::where('is_active', true)->where('stok', '<=', 3)->count();
-        $newOrders = Order::where('status', 'baru')->count();
+        $readyToVerify = Order::where('status', 'baru')
+            ->where(function ($q) {
+                $q->where('payment_status', 'submitted')
+                    ->orWhere('payment_method', 'cod');
+            })
+            ->count();
+        $unpaidOrders = Order::where('status', 'baru')
+            ->where('payment_status', 'pending')
+            ->where('payment_method', '!=', 'cod')
+            ->count();
         $revenue = (int) Order::where('status', '!=', 'batal')->sum('grand_total');
         $paidRevenue = (int) Order::where('payment_status', 'paid')->sum('grand_total');
 
@@ -52,10 +61,14 @@ class StoreStatsOverview extends BaseWidget
                 ->color($lowStock > 0 ? 'danger' : 'success')
                 ->url(ProductResource::getUrl('index')),
 
-            Stat::make('Pesanan Baru', $newOrders)
-                ->description($newOrders > 0 ? 'Menunggu konfirmasi admin' : 'Tidak ada antrean baru')
+            Stat::make('Siap Diverifikasi', $readyToVerify)
+                ->description(
+                    $readyToVerify > 0
+                        ? 'Bukti bayar / COD masuk untuk dicek'
+                        : ($unpaidOrders > 0 ? "{$unpaidOrders} pesanan belum upload bukti bayar" : 'Tidak ada antrean verifikasi')
+                )
                 ->icon('heroicon-o-shopping-bag')
-                ->color($newOrders > 0 ? 'warning' : 'gray')
+                ->color($readyToVerify > 0 ? 'warning' : 'gray')
                 ->url(OrderResource::getUrl('index')),
 
             Stat::make('Total Penjualan', 'Rp '.number_format($revenue, 0, ',', '.'))

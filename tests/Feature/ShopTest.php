@@ -385,4 +385,54 @@ class ShopTest extends TestCase
             ->assertSee('&quot;seasonalEvent&quot;:{&quot;enabled&quot;:true,&quot;preset&quot;:&quot;natal&quot;', false)
             ->assertSee('natal-banner.jpg', false);
     }
+
+    public function test_payment_proof_gate_admin_badge_and_strict_shipped_completion(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $product = $this->seedSampleProduct(['stok' => 5]);
+
+        $this->post('/checkout', [
+            'recipient_name' => 'Budi Santoso',
+            'phone' => '081234567890',
+            'shipping_address' => 'Jl. Raya Panembahan No. 52, Cirebon',
+            'payment_method' => 'transfer',
+            'items' => [['product_id' => $product->id, 'size' => 'L', 'qty' => 1]],
+        ])->assertRedirect();
+
+        $order = Order::firstOrFail();
+
+        // 1. Pesanan transfer belum dibayar TIDAK masuk notifikasi antrean konfirmasi admin
+        $this->assertSame('pending', $order->payment_status);
+        $this->assertNull(\App\Filament\Resources\OrderResource::getNavigationBadge());
+
+        // 2. Pembeli tidak bisa mengirim konfirmasi bayar tanpa foto bukti pembayaran
+        $this->post("/pesanan/{$order->order_code}/bukti-bayar", [])
+            ->assertSessionHasErrors('proof');
+        $this->assertSame('pending', $order->fresh()->payment_status);
+
+        // 3. Setelah pembeli mengunggah foto bukti bayar, status berubah 'submitted' & masuk badge admin
+        $proofFile = \Illuminate\Http\UploadedFile::fake()->image('bukti-transfer.jpg', 600, 800);
+        $this->post("/pesanan/{$order->order_code}/bukti-bayar", ['proof' => $proofFile])
+            ->assertRedirect(route('order.show', $order->order_code));
+
+        $order->refresh();
+        $this->assertSame('submitted', $order->payment_status);
+        $this->assertNotNull($order->payment_proof);
+        $this->assertNotNull($order->payment_submitted_at);
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($order->payment_proof);
+        $this->assertSame('1', \App\Filament\Resources\OrderResource::getNavigationBadge());
+
+        // 4. Saat status masih 'diproses', konsumen TIDAK BOLEH bisa mengonfirmasi pesanan diterima
+        $order->update(['payment_status' => 'paid', 'status' => 'diproses']);
+        $this->post("/pesanan/{$order->order_code}/selesai")
+            ->assertSessionHasErrors('status');
+        $this->assertSame('diproses', $order->fresh()->status);
+
+        // 5. Baru setelah admin mengubah status ke 'dikirim', konsumen dapat mengonfirmasi diterima
+        $order->update(['status' => 'dikirim']);
+        $this->post("/pesanan/{$order->order_code}/selesai")
+            ->assertRedirect(route('order.show', $order->order_code));
+        $this->assertSame('selesai', $order->fresh()->status);
+    }
 }

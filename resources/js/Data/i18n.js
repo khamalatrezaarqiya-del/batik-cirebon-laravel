@@ -190,6 +190,16 @@ export const I18N = {
     status_selesai: 'Selesai',
     status_batal: 'Dibatalkan',
 
+    // status pembayaran (nilai di order.payment_status)
+    pay_status_pending: 'Belum dibayar',
+    pay_status_submitted: 'Bukti terkirim (menunggu verifikasi)',
+    pay_status_paid: 'Terverifikasi lunas',
+    pay_status_failed: 'Pembayaran gagal',
+    pay_status_expired: 'Kedaluwarsa',
+    pay_status_cancelled: 'Dibatalkan',
+    pay_status_refund_pending: 'Menunggu refund',
+    pay_status_refunded: 'Sudah direfund',
+
     // bantuan
     help_cara_belanja_title: 'Cara Berbelanja',
     help_cara_belanja_p1:
@@ -399,6 +409,15 @@ export const I18N = {
     status_dikirim: 'Shipped',
     status_selesai: 'Completed',
     status_batal: 'Cancelled',
+
+    pay_status_pending: 'Unpaid',
+    pay_status_submitted: 'Proof submitted (awaiting verification)',
+    pay_status_paid: 'Verified paid',
+    pay_status_failed: 'Payment failed',
+    pay_status_expired: 'Expired',
+    pay_status_cancelled: 'Cancelled',
+    pay_status_refund_pending: 'Refund pending',
+    pay_status_refunded: 'Refunded',
 
     help_cara_belanja_title: 'How to Shop',
     help_cara_belanja_p1:

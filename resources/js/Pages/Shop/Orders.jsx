@@ -61,7 +61,16 @@ export default function Orders({ orders = [], lookupCode = '', lookupResult = nu
                 <br />
                 {lookupResult.recipient_name} · {(lookupResult.items || []).map((i) => `${i.product?.nama || 'Produk'}${i.size ? ` (${i.size})` : ''} ×${i.qty}`).join(', ')}
                 <br />
-                <span className={`status status-${lookupResult.status}`}>{t('status_' + lookupResult.status)}</span>
+                <span className={`status status-${lookupResult.status}`}>
+                  {lookupResult.status === 'baru' && lookupResult.payment_status === 'pending'
+                    ? (lang === 'en' ? 'Awaiting payment' : 'Menunggu bayar')
+                    : t('status_' + lookupResult.status)}
+                </span>
+                {lookupResult.payment_status && (
+                  <span className="status status-selesai" style={{ marginLeft: 6 }}>
+                    {t('pay_status_' + lookupResult.payment_status)}
+                  </span>
+                )}
               </div>
               <strong className="price">{formatRupiah(lookupResult.grand_total)}</strong>
             </Link>
@@ -91,7 +100,16 @@ export default function Orders({ orders = [], lookupCode = '', lookupResult = nu
                   <br />
                   {(order.items || []).map((i) => `${i.product?.nama || 'Produk'}${i.size ? ` (${i.size})` : ''} ×${i.qty}`).join(', ')}
                   <br />
-                  <span className={`status status-${order.status}`}>{t('status_' + order.status)}</span>
+                  <span className={`status status-${order.status}`}>
+                    {order.status === 'baru' && order.payment_method !== 'cod' && (order.payment_status || 'pending') === 'pending'
+                      ? (lang === 'en' ? 'Awaiting payment' : 'Menunggu bayar')
+                      : t('status_' + order.status)}
+                  </span>
+                  {order.payment_status && (
+                    <span className="status status-selesai" style={{ marginLeft: 6 }}>
+                      {t('pay_status_' + order.payment_status)}
+                    </span>
+                  )}
                 </div>
                 <strong className="price">{formatRupiah(order.grand_total)}</strong>
               </Link>

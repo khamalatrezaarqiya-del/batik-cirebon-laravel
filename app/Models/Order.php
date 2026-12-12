@@ -17,6 +17,7 @@ class Order extends Model
 
     public const PAYMENT_STATUSES = [
         'pending',
+        'submitted',
         'paid',
         'failed',
         'expired',
@@ -34,8 +35,9 @@ class Order extends Model
     ];
 
     public const ALLOWED_PAYMENT_TRANSITIONS = [
-        'pending' => ['paid', 'failed', 'expired', 'cancelled'],
-        'failed' => ['pending', 'cancelled'],
+        'pending' => ['submitted', 'paid', 'failed', 'expired', 'cancelled'],
+        'submitted' => ['paid', 'pending', 'failed', 'cancelled'],
+        'failed' => ['pending', 'submitted', 'cancelled'],
         'expired' => ['cancelled'],
         'paid' => ['refund_pending', 'refunded'],
         'refund_pending' => ['refunded', 'paid'],
@@ -53,6 +55,8 @@ class Order extends Model
         'note',
         'payment_method',
         'payment_status',
+        'payment_proof',
+        'payment_submitted_at',
         'subtotal',
         'shipping_cost',
         'grand_total',
@@ -65,6 +69,7 @@ class Order extends Model
         'shipping_cost' => 'integer',
         'grand_total' => 'integer',
         'paid_at' => 'datetime',
+        'payment_submitted_at' => 'datetime',
         'stock_restored_at' => 'datetime',
     ];
 
@@ -96,7 +101,7 @@ class Order extends Model
 
                 if ($toStatus === 'batal' && ! $order->isDirty('payment_status')) {
                     $curPay = (string) ($order->getOriginal('payment_status') ?: 'pending');
-                    if (in_array($curPay, ['pending', 'failed', 'expired'], true)) {
+                    if (in_array($curPay, ['pending', 'submitted', 'failed', 'expired'], true)) {
                         $order->payment_status = 'cancelled';
                     } elseif ($curPay === 'paid') {
                         $order->payment_status = 'refund_pending';
@@ -185,6 +190,19 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function resolvedPaymentProofUrl(): ?string
+    {
+        if (! filled($this->payment_proof)) {
+            return null;
+        }
+
+        if (str_starts_with($this->payment_proof, '/') || str_starts_with($this->payment_proof, 'http://') || str_starts_with($this->payment_proof, 'https://')) {
+            return $this->payment_proof;
+        }
+
+        return '/storage/'.ltrim($this->payment_proof, '/');
     }
 
     public function getRouteKeyName(): string

@@ -235,6 +235,18 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
   }
 
   const isOverlayFloating = overlayHeader && !pastHero && !menuOpen && !searchOpen
+  const isTransactionalPage =
+    path === '/keranjang' ||
+    path === '/checkout' ||
+    path === '/pesanan' ||
+    path.startsWith('/pesanan/') ||
+    path === '/dashboard' ||
+    path === '/profile' ||
+    path === '/login' ||
+    path === '/register' ||
+    path.startsWith('/forgot-password') ||
+    path.startsWith('/reset-password')
+  const activeSeasonalEvent = isTransactionalPage ? null : seasonalEvent
 
   return (
     <>
@@ -248,7 +260,7 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
         <div className="scroll-progress" aria-hidden="true">
           <span ref={progressBarRef} className="scroll-progress-bar" />
         </div>
-        <SeasonalEventRibbon event={seasonalEvent} lang={lang} />
+        <SeasonalEventRibbon event={activeSeasonalEvent} lang={lang} />
         <div className="hdr-inner">
           <button
             type="button"
@@ -412,7 +424,7 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
 
       <CartDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} cart={cart} t={t} lang={lang} />
       <Toast onOpenCart={() => setDrawerOpen(true)} />
-      <SeasonalEventAtmosphere event={seasonalEvent} lang={lang} />
+      <SeasonalEventAtmosphere event={activeSeasonalEvent} lang={lang} />
     </>
   )
 }

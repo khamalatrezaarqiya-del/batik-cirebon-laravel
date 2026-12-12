@@ -378,9 +378,13 @@ class ShopController extends Controller
             $this->authorizeGuestOrderInSession($request, $order->order_code);
         }
 
+        $checkoutFlash = $order->payment_method === 'cod'
+            ? 'Pesanan COD berhasil dicatat! Tim admin Batik Daffa akan segera memverifikasi pesanan Anda.'
+            : 'Pesanan berhasil dibuat! Selesaikan pembayaran lalu unggah bukti transfer di bawah agar pesanan masuk ke verifikasi admin.';
+
         return redirect()
             ->route('order.show', ['orderCode' => $order->order_code, 'new' => 1])
-            ->with('success', 'Pesanan berhasil dibuat!');
+            ->with('success', $checkoutFlash);
     }
 
     public function orders(Request $request): Response
@@ -459,6 +463,8 @@ class ShopController extends Controller
             ]);
         }
 
+        $order->setAttribute('payment_proof_url', $order->resolvedPaymentProofUrl());
+
         return Inertia::render('Shop/OrderDetail', [
             'order' => $order,
             'paymentInfo' => $this->paymentInfo(),
@@ -495,7 +501,55 @@ class ShopController extends Controller
             ->with('success', 'Verifikasi berhasil! Detail lengkap pesanan ditampilkan.');
     }
 
-    /** Konsumen mengonfirmasi pesanan diterima / selesai untuk membuka form rating & ulasan. */
+    /** Konsumen mengunggah bukti transfer / QRIS setelah membayar agar masuk antrean konfirmasi admin. */
+    public function submitPaymentProof(Request $request, string $orderCode)
+    {
+        $order = Order::where('order_code', $orderCode)->firstOrFail();
+
+        if (! $this->canManageOrder($request, $order)) {
+            abort(403);
+        }
+
+        if ($order->payment_method === 'cod') {
+            return redirect()
+                ->route('order.show', $order->order_code)
+                ->withErrors(['proof' => 'Pesanan COD dibayar tunai saat paket tiba dan tidak memerlukan unggah bukti transfer.']);
+        }
+
+        if ($order->status !== 'baru' || ! in_array($order->payment_status ?: 'pending', ['pending', 'submitted', 'failed'], true)) {
+            return redirect()
+                ->route('order.show', $order->order_code)
+                ->withErrors(['proof' => 'Status pembayaran pesanan ini sudah tidak dapat diperbarui.']);
+        }
+
+        $data = $request->validate([
+            'proof' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ], [
+            'proof.required' => 'Unggah foto atau screenshot bukti pembayaran terlebih dahulu sebelum mengirim konfirmasi.',
+            'proof.image' => 'Bukti pembayaran harus berupa file gambar (JPG, PNG, atau WebP).',
+            'proof.mimes' => 'Format gambar yang didukung: JPG, PNG, atau WebP.',
+            'proof.max' => 'Ukuran file bukti pembayaran maksimal 4 MB.',
+        ]);
+
+        $previousProof = $order->payment_proof;
+        $storedPath = $data['proof']->store('payment-proofs', 'public');
+
+        $order->update([
+            'payment_proof' => $storedPath,
+            'payment_submitted_at' => now(),
+            'payment_status' => 'submitted',
+        ]);
+
+        if (filled($previousProof) && $previousProof !== $storedPath && Storage::disk('public')->exists($previousProof)) {
+            Storage::disk('public')->delete($previousProof);
+        }
+
+        return redirect()
+            ->route('order.show', $order->order_code)
+            ->with('success', 'Bukti pembayaran berhasil dikirim! Pesanan Anda kini masuk ke antrean konfirmasi admin Batik Daffa.');
+    }
+
+    /** Konsumen mengonfirmasi pesanan diterima / selesai HANYA setelah status pesanan Dikirim. */
     public function completeOrder(Request $request, string $orderCode)
     {
         $order = Order::where('order_code', $orderCode)->firstOrFail();
@@ -504,10 +558,10 @@ class ShopController extends Controller
             abort(403);
         }
 
-        if (! in_array($order->status, ['diproses', 'dikirim'], true)) {
+        if ($order->status !== 'dikirim') {
             return redirect()
                 ->route('order.show', $order->order_code)
-                ->withErrors(['status' => 'Pesanan hanya dapat dikonfirmasi selesai setelah diproses atau dikirim.']);
+                ->withErrors(['status' => 'Pesanan hanya dapat dikonfirmasi diterima setelah statusnya Dikirim oleh admin.']);
         }
 
         $order->update(['status' => 'selesai']);
