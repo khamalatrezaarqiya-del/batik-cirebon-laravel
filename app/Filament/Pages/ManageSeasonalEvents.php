@@ -12,6 +12,7 @@ use Filament\Forms\Set;
 use Filament\Notifications\Actions\Action as NotificationAction;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\HtmlString;
 
 class ManageSeasonalEvents extends Page implements HasForms
 {
@@ -44,6 +45,8 @@ class ManageSeasonalEvents extends Page implements HasForms
             'event_ribbon' => $current['ribbon'],
             'event_modal' => $current['modal'],
             'event_intensity' => $current['intensity'],
+            'event_modal_image_upload' => null,
+            'event_modal_image_clear' => false,
             'event_label_id' => $current['label_id'],
             'event_label_en' => $current['label_en'],
             'event_title_id' => $current['title_id'],
@@ -58,10 +61,13 @@ class ManageSeasonalEvents extends Page implements HasForms
 
     public function form(Form $form): Form
     {
+        $current = SeasonalEventConfig::current();
+        $currentModalPhoto = $current['modal_image'] ?? '';
+
         return $form
             ->schema([
                 Forms\Components\Section::make('Status & Tema Hari Besar')
-                    ->description('Aktifkan overlay musiman untuk Ramadan, Idul Fitri, Natal, Tahun Baru, Imlek, Kemerdekaan RI, Hari Batik Nasional, atau Pameran seperti Inacraft.')
+                    ->description('Aktifkan overlay meriah untuk Ramadan, Idul Fitri, Natal (salju blue ice & pohon Natal), Tahun Baru, Imlek, HUT RI 17 Agustus, Hari Batik Nasional, atau Pameran seperti Inacraft.')
                     ->schema([
                         Forms\Components\Toggle::make('event_enabled')
                             ->label('Aktifkan Overlay Event di Website')
@@ -91,31 +97,63 @@ class ManageSeasonalEvents extends Page implements HasForms
                                     $set('event_cta_en', $p['cta_en']);
                                     $set('event_cta_url', $p['cta_url']);
                                 })
-                                ->helperText('Memilih tema otomatis mengisi teks bawaan Indonesia & English yang tetap bisa Anda ubah.'),
+                                ->helperText('Memilih tema otomatis mengganti ilustrasi popup, warna kontras, objek hiasan (pohon Natal, salju blue ice, lampion, ketupat, dll.), dan teks bawaan ID/EN.'),
 
                             Forms\Components\Select::make('event_intensity')
                                 ->label('Intensitas Efek Partikel')
                                 ->options([
-                                    'subtle' => 'Halus (Minimalis, disarankan)',
-                                    'medium' => 'Sedang (Lebih meriah)',
+                                    'subtle' => 'Normal (Jelas & Elegan)',
+                                    'medium' => 'Meriah (Lebih Banyak Ornamen)',
                                 ])
-                                ->default('subtle')
+                                ->default('medium')
                                 ->required()
                                 ->native(false),
                         ]),
 
                         Forms\Components\Grid::make(['default' => 1, 'md' => 3])->schema([
                             Forms\Components\Toggle::make('event_particles')
-                                ->label('Efek Partikel Halus')
-                                ->helperText('Ornamen melayang lembut (salju Natal, bulan sabit Ramadan, ketupat, awan Mega Mendung) tanpa mengganggu klik.'),
+                                ->label('Efek Partikel & Ornamen Layar')
+                                ->helperText('Salju blue ice & pohon Natal, bulan sabit & lampion, ketupat, kembang api, serta hiasan sudut layar (tidak menghalangi klik).'),
 
                             Forms\Components\Toggle::make('event_ribbon')
                                 ->label('Pita Pengumuman Atas')
-                                ->helperText('Baris pengumuman tipis di atas navbar yang bisa ditutup pengunjung.'),
+                                ->helperText('Pita warna tema kontras di bagian atas navbar yang bisa ditutup pengunjung.'),
 
                             Forms\Components\Toggle::make('event_modal')
-                                ->label('Popup Sambutan Event')
-                                ->helperText('Kartu ucapan minimalis tampil sekali per sesi kunjungan saat pengunjung membuka web.'),
+                                ->label('Popup Sambutan Bertema')
+                                ->helperText('Menampilkan popup bergambar sesuai tema (atau foto upload manual Anda) sekali per sesi kunjungan.'),
+                        ]),
+                    ]),
+
+                Forms\Components\Section::make('Visual Popup Event (Ilustrasi Otomatis atau Foto Manual)')
+                    ->description('Secara bawaan, popup menampilkan ilustrasi meriah sesuai tema yang dipilih. Anda juga bisa mengunggah foto promo/ucapan sendiri agar tampil di dalam popup.')
+                    ->schema([
+                        Forms\Components\Grid::make(['default' => 1, 'lg' => 2])->schema([
+                            Forms\Components\Placeholder::make('event_modal_preview')
+                                ->label('Tampilan Visual Popup Saat Ini')
+                                ->content(new HtmlString(
+                                    $currentModalPhoto !== ''
+                                        ? '<img src="' . e($currentModalPhoto) . '" alt="Foto Popup Event" style="width:100%;max-height:210px;object-fit:cover;border-radius:6px;border:1px solid #E5E7EB;" />'
+                                        : '<div style="padding:18px;border-radius:6px;border:1px dashed #D4D4D1;background:#FAFAFA;color:#525252;font-size:13px;line-height:1.6;"><strong>Menggunakan Ilustrasi Tema Otomatis</strong><br>Popup akan menampilkan karya visual tematik bawaan (contoh: Pohon Natal & salju blue ice untuk Natal, Lentera & bulan sabit untuk Ramadan, Ketupat untuk Lebaran, Lampion untuk Imlek). Unggah foto di sebelah kanan jika ingin menggantinya dengan foto manual.</div>'
+                                )),
+
+                            Forms\Components\Group::make()->schema([
+                                Forms\Components\FileUpload::make('event_modal_image_upload')
+                                    ->label('Unggah Foto Popup Manual (Opsional)')
+                                    ->disk('public')
+                                    ->visibility('public')
+                                    ->directory('events')
+                                    ->image()
+                                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                                    ->maxSize(2048)
+                                    ->imagePreviewHeight('140')
+                                    ->fetchFileInformation(false)
+                                    ->helperText('Rasio 16:9 lanskap disarankan (JPG/PNG/WebP maks. 2 MB). Kosongkan bila ingin memakai ilustrasi tema bawaan.'),
+
+                                Forms\Components\Checkbox::make('event_modal_image_clear')
+                                    ->label('Hapus foto manual & kembali ke ilustrasi tema bawaan')
+                                    ->visible($currentModalPhoto !== ''),
+                            ]),
                         ]),
                     ]),
 
@@ -196,7 +234,7 @@ class ManageSeasonalEvents extends Page implements HasForms
         SiteSetting::setValue('event_particles', ! empty($state['event_particles']) ? '1' : '0');
         SiteSetting::setValue('event_ribbon', ! empty($state['event_ribbon']) ? '1' : '0');
         SiteSetting::setValue('event_modal', ! empty($state['event_modal']) ? '1' : '0');
-        SiteSetting::setValue('event_intensity', (string) ($state['event_intensity'] ?? 'subtle'));
+        SiteSetting::setValue('event_intensity', (string) ($state['event_intensity'] ?? 'medium'));
         SiteSetting::setValue('event_label_id', trim((string) $state['event_label_id']));
         SiteSetting::setValue('event_label_en', trim((string) $state['event_label_en']));
         SiteSetting::setValue('event_title_id', trim((string) $state['event_title_id']));
@@ -207,13 +245,21 @@ class ManageSeasonalEvents extends Page implements HasForms
         SiteSetting::setValue('event_cta_en', trim((string) $state['event_cta_en']));
         SiteSetting::setValue('event_cta_url', SeasonalEventConfig::sanitizeUrl($state['event_cta_url'] ?? '/katalog'));
 
+        if (! empty($state['event_modal_image_upload'])) {
+            SiteSetting::setValue('event_modal_image', (string) $state['event_modal_image_upload']);
+        } elseif (! empty($state['event_modal_image_clear'])) {
+            SiteSetting::setValue('event_modal_image', '');
+        }
+
+        $this->mount();
+
         $enabled = ! empty($state['event_enabled']);
 
         Notification::make()
-            ->title($enabled ? 'Overlay event diaktifkan' : 'Overlay event dinonaktifkan')
+            ->title($enabled ? 'Overlay event diperbarui & aktif' : 'Overlay event dinonaktifkan')
             ->body(
                 $enabled
-                    ? 'Tema event langsung tampil di seluruh halaman toko Batik Daffa.'
+                    ? 'Tema event, ornamen kontras, dan popup langsung tampil di website Batik Daffa.'
                     : 'Website kembali ke tampilan putih netral tanpa overlay musiman.'
             )
             ->success()

@@ -364,22 +364,25 @@ class ShopTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Overlay Event &amp; Hari Besar', false);
 
-        // Aktifkan preset Ramadan + cek sanitasi URL berbahaya
+        // Aktifkan preset Natal + foto popup manual + cek sanitasi URL berbahaya
         \App\Models\SiteSetting::setValue('event_enabled', '1');
-        \App\Models\SiteSetting::setValue('event_preset', 'ramadan');
+        \App\Models\SiteSetting::setValue('event_preset', 'natal');
         \App\Models\SiteSetting::setValue('event_particles', '1');
         \App\Models\SiteSetting::setValue('event_ribbon', '1');
         \App\Models\SiteSetting::setValue('event_modal', '1');
+        \App\Models\SiteSetting::setValue('event_modal_image', 'events/natal-banner.jpg');
         \App\Models\SiteSetting::setValue('event_cta_url', 'javascript:alert(1)');
 
         $resolved = \App\Support\SeasonalEventConfig::current();
         $this->assertTrue($resolved['enabled']);
-        $this->assertSame('ramadan', $resolved['preset']);
+        $this->assertSame('natal', $resolved['preset']);
+        $this->assertSame('/storage/events/natal-banner.jpg', $resolved['modal_image']);
         $this->assertSame('/katalog', $resolved['cta_url']);
 
         // Pastikan prop seasonalEvent langsung tersinkron ke halaman toko web
         $this->get('/')
             ->assertStatus(200)
-            ->assertSee('&quot;seasonalEvent&quot;:{&quot;enabled&quot;:true,&quot;preset&quot;:&quot;ramadan&quot;', false);
+            ->assertSee('&quot;seasonalEvent&quot;:{&quot;enabled&quot;:true,&quot;preset&quot;:&quot;natal&quot;', false)
+            ->assertSee('natal-banner.jpg', false);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\HeroSlide;
 use App\Models\SiteSetting;
 
 class SeasonalEventConfig
@@ -12,6 +13,7 @@ class SeasonalEventConfig
         'event_particles',
         'event_ribbon',
         'event_modal',
+        'event_modal_image',
         'event_intensity',
         'event_label_id',
         'event_label_en',
@@ -182,12 +184,18 @@ class SeasonalEventConfig
             ? $val('event_intensity', 'subtle')
             : 'subtle';
 
+        $rawModalImage = $val('event_modal_image', '');
+        $modalImage = $rawModalImage !== ''
+            ? HeroSlide::resolveMediaUrl($rawModalImage, '')
+            : '';
+
         return [
             'enabled' => $enabled,
             'preset' => $presetKey,
             'particles' => $val('event_particles', '1') === '1',
             'ribbon' => $val('event_ribbon', '1') === '1',
-            'modal' => $val('event_modal', '0') === '1',
+            'modal' => $val('event_modal', '1') === '1',
+            'modal_image' => $modalImage,
             'intensity' => $intensity,
             'label_id' => $val('event_label_id', $preset['label_id']),
             'label_en' => $val('event_label_en', $preset['label_en']),
