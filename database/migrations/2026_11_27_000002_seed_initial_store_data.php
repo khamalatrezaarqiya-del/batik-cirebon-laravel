@@ -12,7 +12,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (app()->runningUnitTests() || ! Schema::hasColumn('products', 'bahan')) {
+        if (app()->runningUnitTests() || ! Schema::hasColumn('products', 'bahan') || ! Schema::hasColumn('products', 'variants')) {
             return;
         }
 

@@ -33,7 +33,8 @@ return new class extends Migration
             return;
         }
 
-        if (Product::count() === 0 || Category::count() === 0) {
+        // Skip seeding before later schema migrations add the products.variants column.
+        if (Schema::hasColumn('products', 'variants') && (Product::count() === 0 || Category::count() === 0)) {
             (new ProductSeeder)->run();
         }
 
