@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePage } from '@inertiajs/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { waLink } from '../Lib/whatsapp.js'
 
 const IconClose = () => (
@@ -51,19 +52,31 @@ export default function SizeGuideModal({ open, onClose, productName = '', defaul
     }
   }, [open, onClose])
 
-  if (!open) return null
-
   const rows = tab === 'wanita' ? SIZE_ROWS_WANITA : SIZE_ROWS_PRIA
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="presentation">
-      <div
-        className="modal-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="size-modal-title"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="modal-backdrop"
+          onClick={onClose}
+          role="presentation"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+        >
+          <motion.div
+            className="modal-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="size-modal-title"
+            onClick={(e) => e.stopPropagation()}
+            initial={{ opacity: 0, y: 18, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.97 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+          >
         <div className="modal-head">
           <div>
             <h2 id="size-modal-title">{isEn ? 'Men & Women Size Guide' : 'Panduan Ukuran Pria dan Wanita'}</h2>
@@ -148,7 +161,9 @@ export default function SizeGuideModal({ open, onClose, productName = '', defaul
             {isEn ? 'Ask on WhatsApp' : 'Tanya via WhatsApp'}
           </a>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }

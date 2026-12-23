@@ -1,8 +1,9 @@
 import { Link, router } from '@inertiajs/react'
 import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import ShopLayout from '../../Layouts/ShopLayout.jsx'
 import ProductCard from '../../Components/ProductCard.jsx'
-import { useReveal } from '../../Hooks/useReveal.js'
+import { useGsapChoreography } from '../../Hooks/useGsapChoreography.js'
 import { addToCart } from '../../Lib/cart.js'
 import { makeT, readLang } from '../../Lib/i18n.js'
 
@@ -239,6 +240,7 @@ export default function Catalog({ products, categories = [], filters = {} }) {
   const [searchTerm, setSearchTerm] = useState(term)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const closeDrawerRef = useRef(null)
+  const catalogRef = useRef(null)
 
   useEffect(() => setSearchTerm(term), [term])
 
@@ -264,7 +266,7 @@ export default function Catalog({ products, categories = [], filters = {} }) {
     }
   }, [drawerOpen])
 
-  useReveal([cat, term, sort, motif, bahan, teknik, gender, price, stock, products?.data])
+  useGsapChoreography(catalogRef, [cat, term, sort, motif, bahan, teknik, gender, price, stock, products?.data])
 
   const setParam = (key, value) => {
     const next = {
@@ -325,7 +327,7 @@ export default function Catalog({ products, categories = [], filters = {} }) {
 
   return (
     <ShopLayout title={t('nav_catalog')}>
-      <div className="section">
+      <div className="section" ref={catalogRef}>
         <div className="catalog-head">
           <div>
             <h1>{cat !== 'all' ? activeCatName : t('nav_catalog')}</h1>
@@ -483,7 +485,7 @@ export default function Catalog({ products, categories = [], filters = {} }) {
               </div>
             ) : (
               <>
-                <div className="grid catalog-grid">
+                <div className="grid catalog-grid gsap-stagger-parent">
                   {products.data.map((p, idx) => (
                     <ProductCard key={p.id} product={p} t={t} addToCart={addToCart} index={idx} />
                   ))}
@@ -508,62 +510,76 @@ export default function Catalog({ products, categories = [], filters = {} }) {
         </div>
       </div>
 
-      {drawerOpen && (
-        <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)} role="presentation">
-          <aside
-            className="drawer-panel filter-drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="filter-drawer-title"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {drawerOpen && (
+          <motion.div
+            className="drawer-backdrop"
+            onClick={() => setDrawerOpen(false)}
+            role="presentation"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
           >
-            <div className="drawer-head">
-              <div>
-                <h2 id="filter-drawer-title">{t('filter_title')}</h2>
-                <span className="drawer-sub">{products?.total ?? 0} {t('products_count')}</span>
-              </div>
-              <button
-                ref={closeDrawerRef}
-                type="button"
-                className="drawer-close"
-                onClick={() => setDrawerOpen(false)}
-                aria-label={lang === 'en' ? 'Close filters' : 'Tutup filter'}
-              >
-                <IconClose />
-              </button>
-            </div>
-
-            <div className="drawer-body">
-              <FilterGroups
-                categories={categories}
-                cat={cat}
-                motif={motif}
-                bahan={bahan}
-                teknik={teknik}
-                gender={gender}
-                price={price}
-                stock={stock}
-                setParam={setParam}
-                t={t}
-                lang={lang}
-              />
-            </div>
-
-            <div className="drawer-foot">
-              <div className="drawer-actions">
-                <button type="button" className="button" onClick={() => setDrawerOpen(false)}>
-                  {lang === 'en' ? 'Show' : 'Tampilkan'} {products?.total ?? 0} {t('products_count')}
+            <motion.aside
+              className="drawer-panel filter-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="filter-drawer-title"
+              onClick={(e) => e.stopPropagation()}
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', stiffness: 360, damping: 36 }}
+            >
+              <div className="drawer-head">
+                <div>
+                  <h2 id="filter-drawer-title">{t('filter_title')}</h2>
+                  <span className="drawer-sub">{products?.total ?? 0} {t('products_count')}</span>
+                </div>
+                <button
+                  ref={closeDrawerRef}
+                  type="button"
+                  className="drawer-close"
+                  onClick={() => setDrawerOpen(false)}
+                  aria-label={lang === 'en' ? 'Close filters' : 'Tutup filter'}
+                >
+                  <IconClose />
                 </button>
-                {activeFilterCount > 0 && (
-                  <button type="button" className="button ghost" onClick={resetAll}>
-                    {t('reset_filter')}
-                  </button>
-                )}
               </div>
-            </div>
-          </aside>
-        </div>
-      )}
+
+              <div className="drawer-body">
+                <FilterGroups
+                  categories={categories}
+                  cat={cat}
+                  motif={motif}
+                  bahan={bahan}
+                  teknik={teknik}
+                  gender={gender}
+                  price={price}
+                  stock={stock}
+                  setParam={setParam}
+                  t={t}
+                  lang={lang}
+                />
+              </div>
+
+              <div className="drawer-foot">
+                <div className="drawer-actions">
+                  <button type="button" className="button" onClick={() => setDrawerOpen(false)}>
+                    {lang === 'en' ? 'Show' : 'Tampilkan'} {products?.total ?? 0} {t('products_count')}
+                  </button>
+                  {activeFilterCount > 0 && (
+                    <button type="button" className="button ghost" onClick={resetAll}>
+                      {t('reset_filter')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </ShopLayout>
   )
 }

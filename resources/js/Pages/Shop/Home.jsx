@@ -1,12 +1,48 @@
 import { Link, usePage } from '@inertiajs/react'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import ShopLayout from '../../Layouts/ShopLayout.jsx'
 import HeroCarousel from '../../Components/HeroCarousel.jsx'
 import ProductCard from '../../Components/ProductCard.jsx'
-import { useReveal } from '../../Hooks/useReveal.js'
+import { useGsapChoreography } from '../../Hooks/useGsapChoreography.js'
 import { addToCart } from '../../Lib/cart.js'
 import { makeT, readLang } from '../../Lib/i18n.js'
 import { waLink } from '../../Lib/whatsapp.js'
+
+const BatikFabric3D = lazy(() => import('../../Components/BatikFabric3D.jsx'))
+
+const ATELIER_PRESETS = [
+  {
+    key: 'mega-sogan',
+    motif: 'mega',
+    c1: '#4a3222',
+    c2: '#e2c49c',
+    id: 'Mega Mendung Sogan',
+    en: 'Mega Mendung Sogan',
+    fabricId: 'Katun Primis & Viscose · Canting Tulis',
+    fabricEn: 'Primis Cotton & Viscose · Hand-Drawn Canting',
+  },
+  {
+    key: 'mega-indigo',
+    motif: 'mega',
+    c1: '#1d324c',
+    c2: '#a8c2de',
+    id: 'Mega Mendung Indigo',
+    en: 'Mega Mendung Indigo',
+    fabricId: 'Doby Pesisiran · Kombinasi Cap & Tulis',
+    fabricEn: 'Coastal Doby · Stamped & Hand-Drawn',
+  },
+  {
+    key: 'singaan-atbm',
+    motif: 'singaan',
+    c1: '#3d2b24',
+    c2: '#d5b990',
+    id: 'Singaan ATBM',
+    en: 'Singaan Handloom ATBM',
+    fabricId: 'Tenun ATBM Eksklusif · Batik Tulis Murni',
+    fabricEn: 'Exclusive Handloom ATBM · Pure Batik Tulis',
+  },
+]
 
 const CATEGORY_MEDIA = {
   kain: '/images/categories/kain.jpg',
@@ -33,9 +69,12 @@ export default function Home({ featured = [], newest = [], categories = [], hero
   const storeWhatsapp = props?.storeWhatsapp || ''
   const [lang, setLang] = useState(() => readLang())
   const [bestPage, setBestPage] = useState(0)
+  const [atelierPresetKey, setAtelierPresetKey] = useState(ATELIER_PRESETS[0].key)
+  const homeRef = useRef(null)
   const t = makeT(lang)
 
-  useReveal([bestPage])
+  useGsapChoreography(homeRef, [bestPage, lang])
+  const activePreset = ATELIER_PRESETS.find((p) => p.key === atelierPresetKey) || ATELIER_PRESETS[0]
 
   useEffect(() => {
     const onLang = () => setLang(readLang())
@@ -158,6 +197,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
 
   return (
     <ShopLayout overlayHeader>
+      <div ref={homeRef}>
       {/* Section 1: Full-Bleed 16:9 Editorial Hero Campaign Slider (5s Autoplay) */}
       <HeroCarousel lang={lang} slides={heroSlides} />
 
@@ -185,12 +225,12 @@ export default function Home({ featured = [], newest = [], categories = [], hero
           <h2>{t('browse_category')}</h2>
         </div>
 
-        <div className={`category-lookbook${categories.length >= 4 ? ' cols-4' : ''}`}>
+        <div className={`category-lookbook gsap-stagger-parent${categories.length >= 4 ? ' cols-4' : ''}`}>
           {categories.slice(0, 6).map((cat, idx) => (
             <Link
               key={cat.slug}
               href={`/katalog?cat=${cat.slug}`}
-              className="lookbook-card reveal"
+              className="lookbook-card gsap-stagger-item"
               style={{ '--stagger': `${idx * 70}ms` }}
             >
               <img
@@ -209,9 +249,9 @@ export default function Home({ featured = [], newest = [], categories = [], hero
         </div>
       </section>
 
-      {/* Section 3: Full-Width Signature Campaign Banner (Admin Controlled) */}
-      <section className="fullbleed-campaign reveal" aria-label={banner.title}>
-        <div className="fullbleed-campaign-media">
+      {/* Section 3: Full-Width Signature Campaign Banner (Admin Controlled + GSAP Parallax) */}
+      <section className="fullbleed-campaign gsap-reveal" aria-label={banner.title}>
+        <div className="fullbleed-campaign-media gsap-parallax-media">
           <img src={banner.image} alt={banner.title} loading="lazy" />
         </div>
         <div className="fullbleed-campaign-overlay">
@@ -230,8 +270,8 @@ export default function Home({ featured = [], newest = [], categories = [], hero
 
       {/* Section 4: Dual Editorial Lookbook Split (Busana Pria/Wanita & Kain Tulis ATBM) */}
       <section className="section home-band-tight">
-        <div className="dual-lookbook">
-          <Link href="/katalog?cat=pakaian" className="dual-lookbook-tile reveal">
+        <div className="dual-lookbook gsap-stagger-parent">
+          <Link href="/katalog?cat=pakaian" className="dual-lookbook-tile gsap-stagger-item gsap-parallax-media">
             <img
               src="/images/categories/pakaian.jpg"
               alt="Busana Batik Pria dan Wanita Batik Daffa"
@@ -248,7 +288,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
             </div>
           </Link>
 
-          <Link href="/katalog?cat=kain" className="dual-lookbook-tile reveal" style={{ '--stagger': '80ms' }}>
+          <Link href="/katalog?cat=kain" className="dual-lookbook-tile gsap-stagger-item gsap-parallax-media">
             <img
               src="/images/categories/kain.jpg"
               alt="Kain Batik Tulis, Doby, Viscose dan ATBM Batik Daffa"
@@ -308,33 +348,100 @@ export default function Home({ featured = [], newest = [], categories = [], hero
             </div>
           </div>
 
-          <div className="bestsellers-mosaic" key={`best-page-${safeBestPage}`}>
-            {activeBestItems.map((p, idx) => (
-              <ProductCard
-                key={p.id}
-                product={p}
-                t={t}
-                addToCart={addToCart}
-                index={idx}
-              />
-            ))}
-          </div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              className="bestsellers-mosaic gsap-stagger-parent"
+              key={`best-page-${safeBestPage}`}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {activeBestItems.map((p, idx) => (
+                <ProductCard
+                  key={p.id}
+                  product={p}
+                  t={t}
+                  addToCart={addToCart}
+                  index={idx}
+                />
+              ))}
+            </motion.div>
+          </AnimatePresence>
         </section>
       )}
 
-      {/* Section 6: The Essence of Batik Daffa (Alternating Crisp Surface Atelier Strip) */}
+      {/* Section 6: Interactive 3D Batik Silk Atelier Studio (Three.js + Motion) + Craft Pillars */}
       <section className="atelier-strip">
         <div className="container">
-          <div className="editorial-head-center">
-            <span className="editorial-kicker">
-              {lang === 'en' ? 'PANEMBAHAN, CIREBON' : 'PANEMBAHAN, PLERED, CIREBON'}
-            </span>
-            <h2>{lang === 'en' ? 'The Essence of Our Craft' : 'Esensi Karya Batik Daffa'}</h2>
+          <div className="atelier-3d-showcase gsap-reveal">
+            <div className="atelier-3d-canvas-wrap">
+              <Suspense
+                fallback={
+                  <div className="fabric3d-loading" aria-hidden="true">
+                    <span>{lang === 'en' ? 'Preparing 3D fabric…' : 'Memuat kain 3D…'}</span>
+                  </div>
+                }
+              >
+                <BatikFabric3D
+                  motif={activePreset.motif}
+                  c1={activePreset.c1}
+                  c2={activePreset.c2}
+                  aspect="atelier"
+                  interactiveHint={
+                    lang === 'en' ? 'Move cursor or touch to drape 3D cloth' : 'Gerakkan kursor atau sentuh untuk mengayun kain 3D'
+                  }
+                />
+              </Suspense>
+            </div>
+
+            <div className="atelier-3d-copy">
+              <span className="editorial-kicker">
+                {lang === 'en' ? 'INTERACTIVE 3D TEXTILE STUDIO' : 'STUDIO KAIN 3D INTERAKTIF'}
+              </span>
+              <h2>{lang === 'en' ? 'The Essence of Our Craft' : 'Esensi Karya Batik Daffa'}</h2>
+              <p className="atelier-3d-desc">
+                {lang === 'en'
+                  ? 'Explore the fall and sheen of Cirebonese coastal batik in real-time 3D. Select a signature motif below to inspect its weave and pigment flow.'
+                  : 'Rasakan jatuhnya serat dan kilau batik pesisiran Cirebon secara interaktif dalam 3D. Pilih motif unggulan di bawah untuk melihat karakter coraknya.'}
+              </p>
+
+              <div className="atelier-preset-tabs" role="radiogroup" aria-label={lang === 'en' ? 'Select 3D batik motif' : 'Pilih motif batik 3D'}>
+                {ATELIER_PRESETS.map((preset) => {
+                  const isActive = preset.key === activePreset.key
+                  return (
+                    <button
+                      key={preset.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={isActive}
+                      className={`atelier-preset-btn${isActive ? ' active' : ''}`}
+                      onClick={() => setAtelierPresetKey(preset.key)}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="atelier-preset-pill"
+                          className="atelier-preset-pill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="atelier-preset-dot" style={{ background: preset.c1 }} aria-hidden="true" />
+                      <span className="atelier-preset-label">{lang === 'en' ? preset.en : preset.id}</span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              <p className="atelier-3d-meta">
+                {lang === 'en' ? activePreset.fabricEn : activePreset.fabricId}
+              </p>
+            </div>
           </div>
 
-          <div className="atelier-pillars">
+          <div className="atelier-pillars gsap-stagger-parent">
             {craftPillars.map((item, idx) => (
-              <article key={item.title} className="atelier-pillar reveal" style={{ '--stagger': `${idx * 65}ms` }}>
+              <article key={item.title} className="atelier-pillar gsap-stagger-item" style={{ '--stagger': `${idx * 65}ms` }}>
                 <span className="atelier-pillar-kicker">{item.kicker}</span>
                 <h3>{item.title}</h3>
                 <p>{item.desc}</p>
@@ -365,7 +472,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
           </Link>
         </div>
 
-        <div className="newest-mosaic">
+        <div className="newest-mosaic gsap-stagger-parent">
           {newest.map((p, idx) => (
             <ProductCard key={p.id} product={p} t={t} addToCart={addToCart} index={idx} />
           ))}
@@ -375,7 +482,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
       {/* Section 8: Neutral Full-Width Custom & Wholesale Consultation Band */}
       <section className="custom-band">
         <div className="container">
-          <div className="custom-highlight reveal">
+          <div className="custom-highlight gsap-reveal">
             <div className="custom-highlight-copy">
               <span className="editorial-kicker">
                 {lang === 'en' ? 'CUSTOM & WHOLESALE SERVICE' : 'LAYANAN CUSTOM DAN GROSIR B2B'}
@@ -409,6 +516,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
           </div>
         </div>
       </section>
+      </div>
     </ShopLayout>
   )
 }

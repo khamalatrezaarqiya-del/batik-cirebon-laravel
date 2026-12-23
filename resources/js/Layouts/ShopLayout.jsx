@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, router, usePage } from '@inertiajs/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { waLink } from '../Lib/whatsapp.js'
 import { readCart, syncCartFromServer } from '../Lib/cart.js'
 import { makeT, readLang, writeLang } from '../Lib/i18n.js'
@@ -284,15 +285,29 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
           </Link>
 
           <nav className="mainnav" aria-label="Navigasi utama">
-            <Link href="/" className={path === '/' ? 'active' : ''}>{t('nav_home')}</Link>
-            <Link href="/katalog" className={navClass('/katalog')}>{t('nav_catalog')}</Link>
-            {navCategories.slice(0, 5).map((cat) => (
-              <Link key={cat.slug} href={`/katalog?cat=${cat.slug}`} className={navClass(`/katalog?cat=${cat.slug}`)}>
-                {lang === 'en' && ['kain', 'pakaian', 'aksesoris'].includes(cat.slug) ? t(cat.slug) : cat.nama}
+            {[
+              { href: '/', label: t('nav_home'), active: path === '/' },
+              { href: '/katalog', label: t('nav_catalog'), active: navClass('/katalog') === 'active' },
+              ...navCategories.slice(0, 5).map((cat) => ({
+                href: `/katalog?cat=${cat.slug}`,
+                label: lang === 'en' && ['kain', 'pakaian', 'aksesoris'].includes(cat.slug) ? t(cat.slug) : cat.nama,
+                active: navClass(`/katalog?cat=${cat.slug}`) === 'active',
+              })),
+              { href: '/tentang', label: t('nav_about'), active: path === '/tentang' },
+              { href: '/pesanan', label: t('nav_orders'), active: path.startsWith('/pesanan') },
+            ].map((item) => (
+              <Link key={item.href} href={item.href} className={item.active ? 'active has-motion-bar' : ''}>
+                <span>{item.label}</span>
+                {item.active && (
+                  <motion.span
+                    layoutId="nav-active-underline"
+                    className="nav-active-underline"
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    aria-hidden="true"
+                  />
+                )}
               </Link>
             ))}
-            <Link href="/tentang" className={path === '/tentang' ? 'active' : ''}>{t('nav_about')}</Link>
-            <Link href="/pesanan" className={path.startsWith('/pesanan') ? 'active' : ''}>{t('nav_orders')}</Link>
           </nav>
 
           <div className="hdr-actions">
@@ -337,34 +352,42 @@ export default function ShopLayout({ children, title, overlayHeader = false }) {
           </div>
         </div>
 
-        {searchOpen && (
-          <div className="hdr-search-bar">
-            <div className="container">
-              <form className="search-inline-form" onSubmit={submitSearch} role="search">
-                <IconSearch />
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder={t('search_ph')}
-                  aria-label={t('search')}
-                />
-                {q && (
-                  <button
-                    type="button"
-                    className="search-clear"
-                    onClick={() => setQ('')}
-                    aria-label={lang === 'en' ? 'Clear search' : 'Bersihkan pencarian'}
-                  >
-                    <IconClose />
-                  </button>
-                )}
-                <button type="submit" className="button">{t('search')}</button>
-              </form>
-            </div>
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {searchOpen && (
+            <motion.div
+              className="hdr-search-bar"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="container">
+                <form className="search-inline-form" onSubmit={submitSearch} role="search">
+                  <IconSearch />
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder={t('search_ph')}
+                    aria-label={t('search')}
+                  />
+                  {q && (
+                    <button
+                      type="button"
+                      className="search-clear"
+                      onClick={() => setQ('')}
+                      aria-label={lang === 'en' ? 'Clear search' : 'Bersihkan pencarian'}
+                    >
+                      <IconClose />
+                    </button>
+                  )}
+                  <button type="submit" className="button">{t('search')}</button>
+                </form>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       <main id="main-content" tabIndex="-1">{children}</main>

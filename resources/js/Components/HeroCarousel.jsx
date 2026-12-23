@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from '@inertiajs/react'
+import { motion } from 'motion/react'
 
 const AUTOPLAY_MS = 5000
 
@@ -313,22 +314,28 @@ export default function HeroCarousel({ lang = 'id', slides: dynamicSlides = [] }
           </div>
 
           <div className="hero-arrows">
-            <button
+            <motion.button
               type="button"
               className="hero-arrow"
               onClick={prevSlide}
+              whileTap={{ scale: 0.9 }}
+              whileHover={{ scale: 1.05 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
               aria-label={lang === 'en' ? 'Previous slide' : 'Slide sebelumnya'}
             >
               <IconChevronLeft />
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
               className="hero-arrow"
               onClick={nextSlide}
+              whileTap={{ scale: 0.9 }}
+              whileHover={{ scale: 1.05 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
               aria-label={lang === 'en' ? 'Next slide' : 'Slide berikutnya'}
             >
               <IconChevronRight />
-            </button>
+            </motion.button>
           </div>
         </div>
       </div>

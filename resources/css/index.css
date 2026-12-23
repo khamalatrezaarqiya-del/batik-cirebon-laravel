@@ -478,6 +478,21 @@ h1, h2, h3, h4 {
   transform: scaleX(1);
   background: var(--accent);
 }
+.mainnav a.has-motion-bar::after {
+  display: none;
+}
+.nav-active-underline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: var(--ink);
+  pointer-events: none;
+}
+.hdr.hdr-transparent .nav-active-underline {
+  background: #FFFFFF;
+}
 
 .hdr-actions {
   display: flex;
@@ -3849,7 +3864,6 @@ h1, h2, h3, h4 {
   background: var(--backdrop);
   display: flex;
   justify-content: flex-end;
-  animation: fadeIn var(--dur-fast) ease forwards;
 }
 .drawer-panel {
   width: min(100%, 420px);
@@ -3858,7 +3872,6 @@ h1, h2, h3, h4 {
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
-  animation: drawerIn var(--dur-base) var(--ease-out) forwards;
 }
 .drawer-head {
   display: flex;
@@ -3962,7 +3975,6 @@ h1, h2, h3, h4 {
   display: grid;
   place-items: center;
   padding: var(--s-4);
-  animation: fadeIn var(--dur-fast) ease forwards;
 }
 .modal-panel {
   width: min(100%, 560px);
@@ -3972,7 +3984,6 @@ h1, h2, h3, h4 {
   border-radius: var(--r-lg);
   padding: var(--s-8);
   box-shadow: var(--shadow-lg);
-  animation: modalIn var(--dur-base) var(--ease-out) forwards;
 }
 .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-4); margin-bottom: var(--s-6); }
 .modal-head h2 { font-size: 1.2rem; font-weight: 600; margin-bottom: var(--s-1); }
@@ -4016,7 +4027,6 @@ h1, h2, h3, h4 {
   border-radius: var(--r);
   box-shadow: var(--shadow-md);
   font-size: .875rem;
-  animation: toastUp 320ms var(--ease-spring) forwards;
 }
 .toast-progress {
   position: absolute;
@@ -5477,5 +5487,253 @@ h1, h2, h3, h4 {
   }
   html {
     scroll-behavior: auto;
+  }
+}
+
+/* ============ Three.js 3D Batik Fabric Studio & Product Preview ============ */
+.fabric3d-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  background: radial-gradient(circle at 50% 35%, #FFFFFF 0%, #F3F3F2 75%, #EAEAE7 100%);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.fabric3d-stage:active {
+  cursor: grabbing;
+}
+.fabric3d-canvas-host {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.fabric3d-canvas-host canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+.fabric3d-hint {
+  position: absolute;
+  left: 50%;
+  bottom: var(--s-4);
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(23, 23, 23, 0.09);
+  color: var(--ink-secondary);
+  font-family: var(--font-heading);
+  font-size: .72rem;
+  font-weight: 500;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  pointer-events: none;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fabric3d-loading {
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-family: var(--font-heading);
+  font-size: .8rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.fabric3d-fallback {
+  width: 100%;
+  height: 100%;
+  background: var(--surface-muted);
+}
+.fabric3d-fallback img,
+.fabric3d-fallback-swatch {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.atelier-3d-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+  padding-bottom: var(--s-12);
+  margin-bottom: var(--s-12);
+  border-bottom: 1px solid var(--border);
+}
+.atelier-3d-canvas-wrap {
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+.atelier-3d-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+.atelier-3d-copy h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 2.8vw, 2.45rem);
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.atelier-3d-desc {
+  font-size: .92rem;
+  line-height: 1.72;
+  color: var(--ink-secondary);
+  max-width: 46ch;
+}
+.atelier-preset-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+.atelier-preset-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-family: var(--font-heading);
+  font-size: .78rem;
+  font-weight: 500;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.atelier-preset-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.atelier-preset-btn.active {
+  border-color: var(--ink);
+  color: #FFFFFF;
+}
+.atelier-preset-pill {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  border-radius: inherit;
+  z-index: 0;
+}
+.atelier-preset-dot {
+  position: relative;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  flex: 0 0 auto;
+}
+.atelier-preset-label {
+  position: relative;
+  z-index: 1;
+}
+.atelier-3d-meta {
+  font-family: var(--font-heading);
+  font-size: .78rem;
+  letter-spacing: .04em;
+  color: var(--muted);
+  margin-top: var(--s-1);
+}
+
+/* Product Detail 2D/3D Cloth Preview Toggle */
+.detail-media-layer {
+  width: 100%;
+  height: 100%;
+}
+.detail-view-toggle {
+  position: absolute;
+  top: var(--s-4);
+  right: var(--s-4);
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(23, 23, 23, 0.12);
+}
+.detail-view-btn {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-heading);
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: color var(--dur-fast) ease;
+}
+.detail-view-btn.active {
+  color: #FFFFFF;
+}
+.detail-view-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ink);
+  z-index: 0;
+}
+.detail-view-label {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 900px) {
+  .atelier-3d-showcase {
+    grid-template-columns: 1fr;
+    gap: var(--s-6);
+    padding-bottom: var(--s-8);
+    margin-bottom: var(--s-8);
+  }
+  .atelier-3d-canvas-wrap {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+@media (max-width: 640px) {
+  .nav-active-underline {
+    display: none;
+  }
+  .detail-view-toggle {
+    top: var(--s-3);
+    right: var(--s-3);
+  }
+  .detail-view-btn {
+    padding: 5px 10px;
+    font-size: .68rem;
+  }
+  .fabric3d-hint {
+    font-size: .68rem;
+    padding: 5px 10px;
+  }
+  .atelier-preset-btn {
+    padding: 8px 12px;
+    font-size: .74rem;
   }
 }
