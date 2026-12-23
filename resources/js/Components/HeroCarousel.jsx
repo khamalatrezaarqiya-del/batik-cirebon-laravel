@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from '@inertiajs/react'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 
 const AUTOPLAY_MS = 5000
 
@@ -80,6 +80,13 @@ const IconChevronLeft = () => (
 const IconChevronRight = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="m9 18 6-6-6-6" />
+  </svg>
+)
+
+const IconArrowRight = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12h14" />
+    <path d="m13 6 6 6-6 6" />
   </svg>
 )
 
@@ -210,11 +217,19 @@ export default function HeroCarousel({ lang = 'id', slides: dynamicSlides = [] }
   }
 
   const showProgressAnim = slides.length > 1 && inView && !reducedMotion
+  const activeSlide = slides[index] || slides[0]
+  const slideNumber = String(index + 1).padStart(2, '0')
+  const totalSlides = String(slides.length).padStart(2, '0')
+
+  const scrollToStory = () => {
+    const target = document.getElementById('atelier-story')
+    target?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' })
+  }
 
   return (
     <section
       ref={sectionRef}
-      className="hero-carousel"
+      className="hero-carousel hero-landing"
       aria-roledescription="carousel"
       aria-label={lang === 'en' ? 'Batik Daffa campaign highlights' : 'Kampanye koleksi Batik Daffa'}
       onFocus={(e) => {
@@ -249,32 +264,87 @@ export default function HeroCarousel({ lang = 'id', slides: dynamicSlides = [] }
                   decoding={i === 0 ? 'sync' : 'async'}
                 />
               </div>
-
-              <div className="hero-slide-overlay">
-                <div className="container">
-                  <div
-                    className="hero-slide-content"
-                    onMouseEnter={() => setHoverPaused(true)}
-                    onMouseLeave={() => setHoverPaused(false)}
-                  >
-                    <span className="hero-kicker">
-                      {lang === 'en' ? 'BATIK DAFFA · CIREBON HERITAGE' : 'BATIK DAFFA · PESISIRAN CIREBON'}
-                    </span>
-                    {i === 0 ? <h1>{slide.headline}</h1> : <h2>{slide.headline}</h2>}
-                    <p>{slide.description}</p>
-                    <Link
-                      className="button button-lg hero-cta-btn"
-                      href={slide.ctaHref}
-                      tabIndex={active ? 0 : -1}
-                    >
-                      {slide.ctaLabel}
-                    </Link>
-                  </div>
-                </div>
-              </div>
             </div>
           )
         })}
+
+        {activeSlide && (
+          <div className="hero-slide-overlay">
+            <div className="container">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`${activeSlide.id}-${lang}`}
+                  className="hero-slide-content hero-landing-copy"
+                  onMouseEnter={() => setHoverPaused(true)}
+                  onMouseLeave={() => setHoverPaused(false)}
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -14 }}
+                  transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <motion.span
+                    className="hero-kicker"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {lang === 'en' ? 'BATIK DAFFA · CIREBON HERITAGE SINCE 2000s' : 'BATIK DAFFA · PESISIRAN CIREBON SEJAK 2000-AN'}
+                  </motion.span>
+
+                  <motion.h1
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.65, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {activeSlide.headline}
+                  </motion.h1>
+
+                  {activeSlide.description && (
+                    <motion.p
+                      initial={{ opacity: 0, y: 16 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      {activeSlide.description}
+                    </motion.p>
+                  )}
+
+                  <motion.div
+                    className="hero-cta-row"
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    <Link
+                      className="button button-lg hero-cta-btn"
+                      href="/katalog"
+                    >
+                      <span>{lang === 'en' ? 'Explore Catalog' : 'Masuk ke Katalog'}</span>
+                      <IconArrowRight />
+                    </Link>
+
+                    {activeSlide.ctaHref && activeSlide.ctaHref !== '/katalog' ? (
+                      <Link
+                        className="hero-secondary-btn"
+                        href={activeSlide.ctaHref}
+                      >
+                        {activeSlide.ctaLabel}
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        className="hero-secondary-btn"
+                        onClick={scrollToStory}
+                      >
+                        {lang === 'en' ? 'Discover Our Story' : 'Kenali Kisah Kami'}
+                      </button>
+                    )}
+                  </motion.div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
+        )}
       </div>
 
       <div
@@ -283,35 +353,50 @@ export default function HeroCarousel({ lang = 'id', slides: dynamicSlides = [] }
         onMouseLeave={() => setHoverPaused(false)}
       >
         <div className="container hero-controls-inner">
-          <div className="hero-dots" role="tablist" aria-label={lang === 'en' ? 'Choose campaign slide' : 'Pilih slide kampanye'}>
-            {slides.map((slide, i) => {
-              const active = i === index
-              return (
-                <button
-                  key={slide.id}
-                  type="button"
-                  role="tab"
-                  className={`hero-dot${active ? ' active' : ''}`}
-                  aria-selected={active}
-                  aria-label={`Slide ${i + 1}: ${slide.headline}`}
-                  onClick={() => goTo(i)}
-                >
-                  <span className="hero-dot-bar">
-                    {active && showProgressAnim && (
-                      <span
-                        key={`fill-${index}`}
-                        className="hero-dot-fill"
-                        style={{
-                          animationDuration: `${AUTOPLAY_MS}ms`,
-                          animationPlayState: isPaused ? 'paused' : 'running',
-                        }}
-                      />
-                    )}
-                  </span>
-                </button>
-              )
-            })}
+          <div className="hero-progress-wrap">
+            <span className="hero-slide-index" aria-hidden="true">
+              {slideNumber} / {totalSlides}
+            </span>
+            <div className="hero-dots" role="tablist" aria-label={lang === 'en' ? 'Choose campaign slide' : 'Pilih slide kampanye'}>
+              {slides.map((slide, i) => {
+                const active = i === index
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    className={`hero-dot${active ? ' active' : ''}`}
+                    aria-selected={active}
+                    aria-label={`Slide ${i + 1}: ${slide.headline}`}
+                    onClick={() => goTo(i)}
+                  >
+                    <span className="hero-dot-bar">
+                      {active && showProgressAnim && (
+                        <span
+                          key={`fill-${index}`}
+                          className="hero-dot-fill"
+                          style={{
+                            animationDuration: `${AUTOPLAY_MS}ms`,
+                            animationPlayState: isPaused ? 'paused' : 'running',
+                          }}
+                        />
+                      )}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
+
+          <button
+            type="button"
+            className="hero-scroll-cue"
+            onClick={scrollToStory}
+            aria-label={lang === 'en' ? 'Scroll to explore Batik Daffa' : 'Gulir untuk mengenal Batik Daffa'}
+          >
+            <span>{lang === 'en' ? 'Scroll' : 'Jelajahi'}</span>
+            <span className="hero-scroll-line" aria-hidden="true" />
+          </button>
 
           <div className="hero-arrows">
             <motion.button

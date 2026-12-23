@@ -61,6 +61,29 @@ export function useGsapChoreography(scopeRef, deps = []) {
             },
           })
         })
+
+        // 3. Animasi angka statistik naik halus saat masuk layar
+        const counters = gsap.utils.toArray('.gsap-counter', scope)
+        counters.forEach((el) => {
+          const target = Number(el.dataset.target || 0)
+          if (!target) return
+          const prefix = el.dataset.prefix || ''
+          const suffix = el.dataset.suffix || ''
+          const state = { val: 0 }
+          gsap.to(state, {
+            val: target,
+            duration: 1.25,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 90%',
+              once: true,
+            },
+            onUpdate: () => {
+              el.textContent = `${prefix}${Math.round(state.val)}${suffix}`
+            },
+          })
+        })
       }, scope)
 
       return () => ctx.revert()
