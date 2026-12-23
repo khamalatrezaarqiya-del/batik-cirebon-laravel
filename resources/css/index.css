@@ -82,8 +82,10 @@
   --s-2: 8px;
   --s-3: 12px;
   --s-4: 16px;
+  --s-5: 20px;
   --s-6: 24px;
   --s-8: 32px;
+  --s-10: 40px;
   --s-12: 48px;
   --s-16: 64px;
 
@@ -669,6 +671,10 @@ h1, h2, h3, h4 {
   max-width: 680px;
   padding: var(--s-6) 0 112px;
 }
+.hero-landing {
+  border-bottom: 0;
+  border-radius: 0 0 32px 32px;
+}
 .hero-landing .hero-stage {
   aspect-ratio: auto;
   height: 100svh;
@@ -701,6 +707,8 @@ h1, h2, h3, h4 {
 }
 .hero-cta-btn {
   gap: 10px;
+  border-radius: var(--r-pill);
+  padding: 0 28px;
 }
 .hero-cta-btn svg {
   transition: transform 280ms var(--ease-out);
@@ -713,8 +721,9 @@ h1, h2, h3, h4 {
   align-items: center;
   justify-content: center;
   min-height: 50px;
-  padding: 0 var(--s-6);
+  padding: 0 26px;
   border: 1px solid rgba(255, 255, 255, 0.54);
+  border-radius: var(--r-pill);
   background: rgba(15, 15, 15, 0.22);
   backdrop-filter: blur(8px);
   color: #FFFFFF;
@@ -5844,17 +5853,22 @@ h1, h2, h3, h4 {
   }
 }
 
-/* ============ Flagship Editorial Landing Page Architecture ============ */
+/* ============ Flagship Editorial Landing Page Architecture (Soft Sculptural Geometry) ============ */
 main:has(.landing-page) {
   padding-bottom: 0;
 }
 
+.landing-page .heritage-marquee {
+  border-bottom: 0;
+  padding: 18px 0;
+}
+
 .landing-manifesto {
-  padding-top: clamp(72px, 10vw, 132px);
-  padding-bottom: clamp(56px, 8vw, 104px);
+  padding-top: clamp(56px, 8vw, 108px);
+  padding-bottom: clamp(56px, 7.5vw, 96px);
 }
 .landing-manifesto-head {
-  max-width: 880px;
+  max-width: 860px;
   margin: 0 auto;
   text-align: center;
   display: flex;
@@ -5888,24 +5902,29 @@ main:has(.landing-page) {
 .landing-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: clamp(48px, 6.5vw, 84px);
-  padding-top: var(--s-8);
-  border-top: 1px solid var(--border);
+  gap: var(--s-4);
+  margin-top: clamp(44px, 6vw, 76px);
 }
 .landing-metric {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: var(--s-3) var(--s-4);
-  gap: 6px;
+  padding: var(--s-6) var(--s-5);
+  gap: 8px;
+  border-radius: 22px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  transition: transform var(--dur-base) var(--ease-out), border-color var(--dur-base) ease, box-shadow var(--dur-base) ease;
 }
-.landing-metric + .landing-metric {
-  border-left: 1px solid var(--border);
+.landing-metric:hover {
+  transform: translateY(-3px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
 }
 .landing-metric-value {
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 2.8vw, 2.4rem);
+  font-size: clamp(1.75rem, 2.7vw, 2.35rem);
   font-weight: 400;
   line-height: 1.1;
   color: var(--ink);
@@ -5915,25 +5934,33 @@ main:has(.landing-page) {
   font-family: var(--font-heading);
   font-size: .78rem;
   color: var(--muted);
-  line-height: 1.45;
-  max-width: 24ch;
+  line-height: 1.5;
+  max-width: 22ch;
 }
 
 .landing-atelier-band {
   margin-top: 0;
-  padding: clamp(64px, 8vw, 112px) 0;
+  padding: clamp(64px, 8vw, 108px) 0;
+  border-radius: 36px;
 }
 .landing-3d-stage {
   grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+  border-bottom: 0;
+  padding-bottom: var(--s-8);
+  margin-bottom: var(--s-6);
 }
 .landing-3d-frame {
   aspect-ratio: 16 / 10.5;
+  border-radius: 26px;
+  box-shadow: var(--shadow-sm);
 }
 .atelier-3d-cta {
   margin-top: var(--s-4);
 }
 .atelier-3d-cta .button {
   gap: 8px;
+  border-radius: var(--r-pill);
+  padding: 0 24px;
 }
 .atelier-3d-cta .button svg {
   transition: transform 260ms var(--ease-out);
@@ -5941,30 +5968,67 @@ main:has(.landing-page) {
 .atelier-3d-cta .button:hover svg {
   transform: translateX(4px);
 }
+.landing-atelier-band .atelier-pillars {
+  gap: var(--s-5);
+  margin-top: var(--s-4);
+}
+.landing-atelier-band .atelier-pillar {
+  text-align: left;
+  align-items: flex-start;
+  padding: var(--s-6);
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.landing-atelier-band .atelier-pillar + .atelier-pillar {
+  border-left: 1px solid var(--border);
+}
+.landing-atelier-band .atelier-pillar p {
+  max-width: none;
+}
 
+.landing-campaign-wrap {
+  padding-top: clamp(56px, 7vw, 96px);
+}
 .landing-campaign-tall {
   margin-top: 0;
-  min-height: clamp(440px, 58vh, 660px);
+  min-height: clamp(420px, 54vh, 620px);
+  border-radius: 30px;
+  box-shadow: var(--shadow-md);
+}
+.landing-campaign-inner {
+  width: 100%;
+  padding: 0 clamp(24px, 4.5vw, 64px);
 }
 
 .landing-collections {
-  padding-top: clamp(64px, 8vw, 112px);
+  padding-top: clamp(64px, 8vw, 108px);
 }
+.landing-page .lookbook-card {
+  border-radius: 24px;
+}
+.landing-page .lookbook-card-count {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+}
+
 .landing-materials-block {
   margin-top: clamp(56px, 7vw, 96px);
-  padding-top: clamp(40px, 5vw, 64px);
-  border-top: 1px solid var(--border);
 }
 .landing-materials-head {
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
   margin-bottom: var(--s-8);
-  max-width: 560px;
+  max-width: 600px;
 }
 .landing-materials-head h3 {
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 2.4vw, 2.05rem);
+  font-size: clamp(1.55rem, 2.5vw, 2.15rem);
   font-weight: 400;
   line-height: 1.24;
   color: var(--ink);
@@ -5972,58 +6036,65 @@ main:has(.landing-page) {
 .landing-materials-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  gap: var(--s-5);
 }
 .landing-material-row {
   display: flex;
   flex-direction: column;
-  padding: var(--s-6) var(--s-5);
+  padding: var(--s-6);
+  border-radius: 24px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
   text-decoration: none;
   color: inherit;
-  transition: background-color var(--dur-base) ease;
-}
-.landing-material-row + .landing-material-row {
-  border-left: 1px solid var(--border);
+  transition: transform var(--dur-base) var(--ease-out), border-color var(--dur-base) ease, background-color var(--dur-base) ease, box-shadow var(--dur-base) ease;
 }
 .landing-material-row:hover {
-  background: var(--surface-subtle);
+  transform: translateY(-4px);
+  background: var(--surface);
+  border-color: var(--ink);
+  box-shadow: var(--shadow-md);
 }
 .landing-material-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s-2);
-  margin-bottom: var(--s-4);
+  gap: var(--s-3);
+  margin-bottom: var(--s-5);
 }
 .landing-material-code {
   font-family: var(--font-heading);
-  font-size: .72rem;
+  font-size: .74rem;
   font-weight: 600;
-  letter-spacing: .16em;
+  letter-spacing: .14em;
   color: var(--muted);
 }
 .landing-material-tag {
   font-family: var(--font-heading);
   font-size: .66rem;
   font-weight: 500;
-  letter-spacing: .12em;
+  letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--ink-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  padding: 4px 10px;
+  white-space: nowrap;
 }
 .landing-material-row h4 {
   font-family: var(--font-display);
-  font-size: 1.32rem;
+  font-size: 1.38rem;
   font-weight: 400;
   color: var(--ink);
   margin-bottom: var(--s-2);
 }
 .landing-material-row p {
-  font-size: .85rem;
-  line-height: 1.65;
+  font-size: .86rem;
+  line-height: 1.7;
   color: var(--ink-secondary);
   flex: 1;
-  margin-bottom: var(--s-5);
+  margin-bottom: var(--s-6);
 }
 .landing-material-go {
   display: inline-flex;
@@ -6031,8 +6102,8 @@ main:has(.landing-page) {
   gap: 6px;
   font-family: var(--font-heading);
   font-size: .72rem;
-  font-weight: 500;
-  letter-spacing: .14em;
+  font-weight: 600;
+  letter-spacing: .12em;
   text-transform: uppercase;
   color: var(--ink);
 }
@@ -6044,8 +6115,14 @@ main:has(.landing-page) {
 }
 
 .landing-curated-band {
-  padding-top: clamp(24px, 4vw, 48px);
-  padding-bottom: clamp(64px, 8vw, 108px);
+  padding-top: clamp(28px, 4vw, 52px);
+  padding-bottom: clamp(48px, 6vw, 80px);
+}
+.landing-page .card-media-wrap {
+  border-radius: 18px;
+}
+.landing-page .card-add {
+  border-radius: var(--r-pill);
 }
 .landing-curated-links {
   display: flex;
@@ -6060,6 +6137,8 @@ main:has(.landing-page) {
 .landing-catalog-btn {
   min-width: 280px;
   gap: 10px;
+  border-radius: var(--r-pill);
+  padding: 0 32px;
   letter-spacing: .1em;
   text-transform: uppercase;
   font-size: .8rem;
@@ -6071,16 +6150,21 @@ main:has(.landing-page) {
   transform: translateX(4px);
 }
 
-/* Chapter 07: Grand Finale Charcoal Invitation Band */
+/* Grand Finale Sculptural Dark Invitation Pavilion */
+.landing-finale-wrap {
+  padding-top: var(--s-4);
+  padding-bottom: clamp(56px, 7vw, 96px);
+}
 .landing-finale {
   width: 100%;
   background: #171717;
   color: #FFFFFF;
-  padding: clamp(72px, 10vw, 132px) 0;
-  border-top: 1px solid #262626;
+  border-radius: 32px;
+  padding: clamp(56px, 8vw, 108px) clamp(24px, 5vw, 64px);
+  box-shadow: var(--shadow-lg);
 }
 .landing-finale-inner {
-  max-width: 780px;
+  max-width: 760px;
   margin: 0 auto;
   text-align: center;
   display: flex;
@@ -6089,7 +6173,7 @@ main:has(.landing-page) {
 }
 .landing-finale-inner h2 {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4.2vw, 3.45rem);
+  font-size: clamp(2rem, 4vw, 3.3rem);
   font-weight: 400;
   line-height: 1.14;
   letter-spacing: -0.02em;
@@ -6114,6 +6198,8 @@ main:has(.landing-page) {
   background: #FFFFFF;
   border-color: #FFFFFF;
   color: #171717;
+  border-radius: var(--r-pill);
+  padding: 0 30px;
   gap: 10px;
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -6135,8 +6221,9 @@ main:has(.landing-page) {
   align-items: center;
   justify-content: center;
   min-height: 50px;
-  padding: 0 var(--s-6);
+  padding: 0 26px;
   border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: var(--r-pill);
   background: transparent;
   color: #FFFFFF;
   font-family: var(--font-heading);
@@ -6173,28 +6260,12 @@ main:has(.landing-page) {
   text-underline-offset: 4px;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .landing-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-4) 0;
-  }
-  .landing-metric:nth-child(3) {
-    border-left: 0;
-  }
-  .landing-metric:nth-child(3),
-  .landing-metric:nth-child(4) {
-    border-top: 1px solid var(--border);
-    padding-top: var(--s-5);
   }
   .landing-materials-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .landing-material-row:nth-child(3) {
-    border-left: 0;
-  }
-  .landing-material-row:nth-child(3),
-  .landing-material-row:nth-child(4) {
-    border-top: 1px solid var(--border);
   }
   .landing-3d-stage {
     grid-template-columns: 1fr;
@@ -6202,6 +6273,9 @@ main:has(.landing-page) {
 }
 
 @media (max-width: 640px) {
+  .hero-landing {
+    border-radius: 0 0 22px 22px;
+  }
   .hero-landing .hero-stage {
     height: 92svh;
     min-height: 520px;
@@ -6243,10 +6317,12 @@ main:has(.landing-page) {
   }
   .landing-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3);
     margin-top: var(--s-8);
   }
   .landing-metric {
-    padding: var(--s-4) var(--s-2);
+    padding: var(--s-4) var(--s-3);
+    border-radius: 18px;
   }
   .landing-metric-value {
     font-size: 1.45rem;
@@ -6254,29 +6330,51 @@ main:has(.landing-page) {
   .landing-metric-label {
     font-size: .72rem;
   }
+  .landing-atelier-band {
+    border-radius: 24px;
+  }
+  .landing-3d-frame {
+    border-radius: 20px;
+  }
+  .landing-atelier-band .atelier-pillars {
+    gap: var(--s-3);
+  }
+  .landing-atelier-band .atelier-pillar {
+    padding: var(--s-5);
+    border-radius: 18px;
+  }
   .atelier-3d-cta,
   .atelier-3d-cta .button {
     width: 100%;
   }
   .landing-campaign-tall {
     min-height: 380px;
+    border-radius: 22px;
+  }
+  .landing-campaign-inner {
+    padding: 0 var(--s-5);
+  }
+  .landing-page .lookbook-card {
+    border-radius: 18px;
   }
   .landing-materials-grid {
     grid-template-columns: 1fr;
-  }
-  .landing-material-row + .landing-material-row {
-    border-left: 0;
-    border-top: 1px solid var(--border);
+    gap: var(--s-3);
   }
   .landing-material-row {
-    padding: var(--s-5) 0;
+    padding: var(--s-5);
+    border-radius: 18px;
+  }
+  .landing-page .card-media-wrap {
+    border-radius: 14px;
   }
   .landing-catalog-btn {
     width: 100%;
     min-width: 0;
   }
   .landing-finale {
-    padding: var(--s-16) 0;
+    padding: var(--s-12) var(--s-5);
+    border-radius: 24px;
   }
   .landing-finale-inner h2 {
     font-size: clamp(1.65rem, 7.2vw, 2.2rem);

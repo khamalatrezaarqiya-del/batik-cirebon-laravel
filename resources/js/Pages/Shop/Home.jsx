@@ -280,11 +280,11 @@ export default function Home({ featured = [], newest = [], categories = [], hero
           </div>
         </div>
 
-        {/* Chapter 02: Editorial Brand Manifesto & Animated Craft Numbers */}
+        {/* Editorial Brand Manifesto & Animated Craft Numbers */}
         <section id="atelier-story" className="section landing-manifesto">
           <div className="landing-manifesto-head gsap-reveal">
             <span className="editorial-kicker">
-              {isEn ? 'CHAPTER 01 · PANEMBAHAN, CIREBON' : 'BAB 01 · RUMAH BATIK PANEMBAHAN, CIREBON'}
+              {isEn ? 'PANEMBAHAN, PLERED · CIREBON' : 'RUMAH BATIK PANEMBAHAN · CIREBON'}
             </span>
             <h2 className="landing-manifesto-quote">
               {isEn
@@ -368,7 +368,7 @@ export default function Home({ featured = [], newest = [], categories = [], hero
 
               <div className="atelier-3d-copy">
                 <span className="editorial-kicker">
-                  {isEn ? 'CHAPTER 02 · INTERACTIVE 3D TEXTILE STUDIO' : 'BAB 02 · STUDIO KAIN 3D INTERAKTIF'}
+                  {isEn ? 'INTERACTIVE 3D TEXTILE STUDIO' : 'STUDIO KAIN 3D INTERAKTIF'}
                 </span>
                 <h2>{isEn ? 'Feel the Drape Before You Wear It' : 'Rasakan Alur Motif & Jatuhnya Kain'}</h2>
                 <p className="atelier-3d-desc">
@@ -427,30 +427,32 @@ export default function Home({ featured = [], newest = [], categories = [], hero
           </div>
         </section>
 
-        {/* Chapter 04: Full-Bleed Signature Campaign Film-Frame (Admin-Controlled + GSAP Parallax) */}
-        <section className="fullbleed-campaign landing-campaign-tall gsap-reveal" aria-label={banner.title}>
-          <div className="fullbleed-campaign-media gsap-parallax-media">
-            <img src={banner.image} alt={banner.title} loading="lazy" />
-          </div>
-          <div className="fullbleed-campaign-overlay">
-            <div className="container">
-              <div className="fullbleed-campaign-copy">
-                <span className="editorial-kicker editorial-kicker-light">{banner.label}</span>
-                <h2>{banner.title}</h2>
-                <p>{banner.description}</p>
-                <Link className="editorial-cta-line" href={banner.ctaHref}>
-                  {banner.ctaLabel}
-                </Link>
+        {/* Signature Campaign Framed Film-Window (Admin-Controlled + GSAP Parallax) */}
+        <section className="section landing-campaign-wrap">
+          <div className="fullbleed-campaign landing-campaign-tall gsap-reveal" aria-label={banner.title}>
+            <div className="fullbleed-campaign-media gsap-parallax-media">
+              <img src={banner.image} alt={banner.title} loading="lazy" />
+            </div>
+            <div className="fullbleed-campaign-overlay">
+              <div className="landing-campaign-inner">
+                <div className="fullbleed-campaign-copy">
+                  <span className="editorial-kicker editorial-kicker-light">{banner.label}</span>
+                  <h2>{banner.title}</h2>
+                  <p>{banner.description}</p>
+                  <Link className="editorial-cta-line" href={banner.ctaHref}>
+                    {banner.ctaLabel}
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Chapter 05: Editorial Collections & Four Signature Materials */}
+        {/* Editorial Collections & Four Signature Materials */}
         <section className="section landing-collections">
           <div className="editorial-head-center gsap-reveal">
             <span className="editorial-kicker">
-              {isEn ? 'CHAPTER 03 · CURATED WORLDS' : 'BAB 03 · RAGAM KOLEKSI'}
+              {isEn ? 'COLLECTIONS' : 'RAGAM KOLEKSI'}
             </span>
             <h2>{t('browse_category')}</h2>
           </div>
@@ -513,13 +515,13 @@ export default function Home({ featured = [], newest = [], categories = [], hero
           </div>
         </section>
 
-        {/* Chapter 06: Curated Signature Preview (4-Piece Teaser Bridging Directly to /katalog) */}
+        {/* Curated Signature Preview (4-Piece Teaser Bridging Directly to /katalog) */}
         {curatedPieces.length > 0 && (
           <section className="section landing-curated-band">
             <div className="editorial-head-split gsap-reveal">
               <div>
                 <span className="editorial-kicker">
-                  {isEn ? 'CHAPTER 04 · CURATED PREVIEW' : 'BAB 04 · CUPLIKAN KARYA'}
+                  {isEn ? 'CURATED SELECTION' : 'PILIHAN KARYA'}
                 </span>
                 <h2>{isEn ? 'Signature Pieces from Our Workshop' : 'Karya Pilihan dari Workshop'}</h2>
                 <p className="section-sub">
@@ -563,9 +565,9 @@ export default function Home({ featured = [], newest = [], categories = [], hero
           </section>
         )}
 
-        {/* Chapter 07: Grand Finale Charcoal Editorial Invitation (Shop + Custom/B2B) */}
-        <section className="landing-finale">
-          <div className="container">
+        {/* Grand Finale Sculptural Dark Invitation Card (Shop + Custom/B2B) */}
+        <section className="section landing-finale-wrap">
+          <div className="landing-finale">
             <div className="landing-finale-inner gsap-reveal">
               <span className="editorial-kicker editorial-kicker-light">
                 {isEn ? 'BATIK DAFFA · CIREBON' : 'BATIK DAFFA · PANEMBAHAN, CIREBON'}
