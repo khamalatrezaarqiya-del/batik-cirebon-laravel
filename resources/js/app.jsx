@@ -3,7 +3,6 @@ import './bootstrap';
 
 import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
-import { MotionConfig } from 'motion/react';
 import { createRoot } from 'react-dom/client';
 import { initTactileFeedback } from './Lib/tactile.js';
 
@@ -19,11 +18,7 @@ createInertiaApp({
             import.meta.glob('./Pages/**/*.jsx'),
         ),
     setup({ el, App, props }) {
-        createRoot(el).render(
-            <MotionConfig reducedMotion="user">
-                <App {...props} />
-            </MotionConfig>
-        );
+        createRoot(el).render(<App {...props} />);
     },
     progress: {
         delay: 120,

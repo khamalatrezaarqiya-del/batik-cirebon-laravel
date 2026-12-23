@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, router } from '@inertiajs/react'
-import { motion } from 'motion/react'
 import { formatRupiah } from '../Lib/format.js'
 import { ProductImage } from './Motif.jsx'
 
@@ -77,7 +76,7 @@ export default function ProductCard({
 
   return (
     <article
-      className="card reveal gsap-stagger-item"
+      className="card reveal"
       style={{ '--stagger': `${Math.min(index, 7) * 40}ms` }}
     >
       <div className="card-media-wrap">
@@ -98,14 +97,11 @@ export default function ProductCard({
           )}
         </Link>
 
-        <motion.button
+        <button
           type="button"
           className={`card-add${done ? ' done' : ''}`}
           onClick={quickAdd}
           disabled={isOutOfStock}
-          whileHover={isOutOfStock ? undefined : { scale: 1.08 }}
-          whileTap={isOutOfStock ? undefined : { scale: 0.9 }}
-          transition={{ type: 'spring', stiffness: 460, damping: 24 }}
           aria-label={needsSize ? `${t('size_label')} ${product.nama}` : `${t('add_to_cart')} ${product.nama}`}
           title={isOutOfStock ? t('out_of_stock') : needsSize ? t('size_label') : t('add_to_cart')}
         >
@@ -118,7 +114,7 @@ export default function ProductCard({
               <path d="M12 5v14M5 12h14" />
             </svg>
           )}
-        </motion.button>
+        </button>
       </div>
 
       <div className="card-body">

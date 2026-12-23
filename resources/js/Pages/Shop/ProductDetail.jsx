@@ -1,6 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import ShopLayout from '../../Layouts/ShopLayout.jsx'
 import { ProductImage } from '../../Components/Motif.jsx'
 import ProductCard from '../../Components/ProductCard.jsx'
@@ -10,8 +9,6 @@ import { addToCart, lineKey, MAX_QTY, readCart } from '../../Lib/cart.js'
 import { formatRupiah } from '../../Lib/format.js'
 import { makeT, readLang } from '../../Lib/i18n.js'
 import { waLink } from '../../Lib/whatsapp.js'
-
-const BatikFabric3D = lazy(() => import('../../Components/BatikFabric3D.jsx'))
 
 const SIZES = ['S', 'M', 'L', 'XL', 'XXL']
 
@@ -74,7 +71,6 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
   }
 
   const [variantIdx, setVariantIdx] = useState(() => pickInitialVariant(variants))
-  const [viewMode, setViewMode] = useState('2d')
   const [size, setSize] = useState('')
   const [qty, setQty] = useState(1)
   const [sizeModalOpen, setSizeModalOpen] = useState(false)
@@ -270,78 +266,7 @@ export default function ProductDetail({ product, related = [], reviews = [] }) {
 
         <div className="detail">
           <div className="detail-media">
-            <div className="detail-view-toggle" role="tablist" aria-label={isEn ? 'Preview mode' : 'Mode pratinjau'}>
-              {[
-                { key: '2d', label: isEn ? 'Photo' : 'Foto' },
-                { key: '3d', label: isEn ? '3D Cloth' : 'Kain 3D' },
-              ].map((m) => {
-                const active = viewMode === m.key
-                return (
-                  <button
-                    key={m.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    className={`detail-view-btn${active ? ' active' : ''}`}
-                    onClick={() => setViewMode(m.key)}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="detail-view-pill"
-                        className="detail-view-pill"
-                        transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span className="detail-view-label">{m.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-
-            <AnimatePresence mode="wait">
-              {viewMode === '3d' ? (
-                <motion.div
-                  key={`3d-${displayProduct.foto || displayProduct.motif}-${variantIdx}`}
-                  className="detail-media-layer"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.28 }}
-                >
-                  <Suspense
-                    fallback={
-                      <div className="fabric3d-loading">
-                        <span>{isEn ? 'Loading 3D cloth…' : 'Memuat kain 3D…'}</span>
-                      </div>
-                    }
-                  >
-                    <BatikFabric3D
-                      imageUrl={displayProduct.foto}
-                      motif={displayProduct.motif || 'mega'}
-                      c1={displayProduct.c1 || '#4a3222'}
-                      c2={displayProduct.c2 || '#e2c49c'}
-                      aspect="product"
-                      interactiveHint={
-                        isEn ? 'Drag or move cursor to ripple fabric' : 'Geser atau gerakkan kursor untuk mengayun kain'
-                      }
-                    />
-                  </Suspense>
-                </motion.div>
-              ) : (
-                <motion.div
-                  key={`2d-${displayProduct.foto || displayProduct.motif}-${variantIdx}`}
-                  className="detail-media-layer"
-                  initial={{ opacity: 0.65 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0.65 }}
-                  transition={{ duration: 0.22 }}
-                >
-                  <ProductImage product={displayProduct} eager />
-                </motion.div>
-              )}
-            </AnimatePresence>
-
+            <ProductImage product={displayProduct} eager />
             {visibleVariants.length > 1 && (
               <div className="detail-media-nav">
                 <button

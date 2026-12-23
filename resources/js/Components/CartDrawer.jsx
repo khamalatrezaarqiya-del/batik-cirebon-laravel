@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 import { Link } from '@inertiajs/react'
-import { AnimatePresence, motion } from 'motion/react'
 import { ProductImage } from './Motif.jsx'
 import { changeQty, MAX_QTY, removeItem, syncCartFromServer } from '../Lib/cart.js'
 import { formatRupiah } from '../Lib/format.js'
@@ -40,33 +39,21 @@ export default function CartDrawer({ open, onClose, cart = [], t, lang = 'id' })
     }
   }, [open, onClose])
 
+  if (!open) return null
+
   const totalQty = cart.reduce((s, i) => s + i.qty, 0)
   const hasAllPrices = cart.length > 0 && cart.every((i) => typeof i.meta?.harga === 'number')
   const subtotal = hasAllPrices ? cart.reduce((s, i) => s + i.meta.harga * i.qty, 0) : null
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="drawer-backdrop"
-          onClick={onClose}
-          role="presentation"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.22 }}
-        >
-          <motion.aside
-            className="drawer-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="drawer-cart-title"
-            onClick={(e) => e.stopPropagation()}
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 360, damping: 36 }}
-          >
+    <div className="drawer-backdrop" onClick={onClose} role="presentation">
+      <aside
+        className="drawer-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="drawer-cart-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="drawer-head">
           <div>
             <h2 id="drawer-cart-title">{t('nav_cart')}</h2>
@@ -183,9 +170,7 @@ export default function CartDrawer({ open, onClose, cart = [], t, lang = 'id' })
             </div>
           </div>
         )}
-          </motion.aside>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      </aside>
+    </div>
   )
 }

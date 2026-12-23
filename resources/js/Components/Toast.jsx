@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@inertiajs/react'
-import { AnimatePresence, motion } from 'motion/react'
 
 const TOAST_MS = 4000
 
@@ -35,45 +34,36 @@ export default function Toast({ onOpenCart }) {
     }
   }, [])
 
+  if (!toast) return null
+
   return (
     <div className="toast-wrap" role="status" aria-live="polite" aria-atomic="true">
-      <AnimatePresence mode="wait">
-        {toast && (
-          <motion.div
-            className="toast-card"
-            key={toast._id}
-            initial={{ opacity: 0, y: 18, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-          >
-            <span className="toast-ico"><IconCheck /></span>
-            <span className="toast-msg">{toast.message}</span>
-            {toast.action && (
-              toast.action.openDrawer && onOpenCart ? (
-                <button
-                  type="button"
-                  className="toast-action"
-                  onClick={() => {
-                    setToast(null)
-                    onOpenCart()
-                  }}
-                >
-                  {toast.action.label}
-                </button>
-              ) : (
-                <Link className="toast-action" href={toast.action.href} onClick={() => setToast(null)}>
-                  {toast.action.label}
-                </Link>
-              )
-            )}
-            <button type="button" className="toast-close" onClick={() => setToast(null)} aria-label="Tutup notifikasi">
-              <IconClose />
+      <div className="toast-card" key={toast._id}>
+        <span className="toast-ico"><IconCheck /></span>
+        <span className="toast-msg">{toast.message}</span>
+        {toast.action && (
+          toast.action.openDrawer && onOpenCart ? (
+            <button
+              type="button"
+              className="toast-action"
+              onClick={() => {
+                setToast(null)
+                onOpenCart()
+              }}
+            >
+              {toast.action.label}
             </button>
-            <span className="toast-progress" style={{ animationDuration: `${TOAST_MS}ms` }} aria-hidden="true" />
-          </motion.div>
+          ) : (
+            <Link className="toast-action" href={toast.action.href} onClick={() => setToast(null)}>
+              {toast.action.label}
+            </Link>
+          )
         )}
-      </AnimatePresence>
+        <button type="button" className="toast-close" onClick={() => setToast(null)} aria-label="Tutup notifikasi">
+          <IconClose />
+        </button>
+        <span className="toast-progress" style={{ animationDuration: `${TOAST_MS}ms` }} aria-hidden="true" />
+      </div>
     </div>
   )
 }
